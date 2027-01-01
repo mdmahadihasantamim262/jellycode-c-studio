@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1026">
+<title>JellyCode C Studio 🪼</title>
+<style>
+:root{
+  --bg:#0b1026; --bg2:#111736; --panel:#131a3d; --panel2:#0e1430;
+  --title:#0a0f28; --activity:#0a0f28; --sidebar:#10163a; --tab:#0d1332; --tab-active:#161e4a;
+  --border:#26306b; --text:#e6e9ff; --muted:#9aa3d0; --dim:#6b74a8;
+  --pink:#ff6ec7; --cyan:#4de8ff; --purple:#b388ff; --green:#7CFC9A; --yellow:#ffe066; --orange:#ffb86b; --blue:#82aaff; --red:#ff6b81;
+  --accent:#ff6ec7; --run:#22c55e;
+  --editor-font:14px; --line-h:1.55;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%; margin:0; overflow:hidden}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans Bengali",sans-serif;
+  background:linear-gradient(160deg,#070b20 0%,#0b1026 35%,#1a1040 70%,#0a1a3a 100%);
+  color:var(--text); display:flex; flex-direction:column; height:100dvh;
+}
+/* floating jellyfish + bubbles background */
+#sea{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0}
+.jelly{position:absolute; opacity:.5; filter:drop-shadow(0 0 18px currentColor); animation:floaty 9s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-26px) rotate(3deg)}}
+.bubble{position:absolute; bottom:-30px; border-radius:50%; border:1px solid rgba(120,220,255,.35);
+  background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.35),rgba(120,220,255,.05) 60%);
+  animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh)}}
+/* title bar */
+#titlebar{height:42px; flex:0 0 42px; display:flex; align-items:center; gap:8px; padding:0 10px;
+  background:rgba(10,15,40,.92); border-bottom:1px solid var(--border); z-index:30; position:relative}
+#titlebar .logo{font-size:20px; filter:drop-shadow(0 0 6px var(--pink))}
+#titlebar .appname{font-weight:700; letter-spacing:.3px; white-space:nowrap;
+  background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent}
+#titlebar .filename{color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#titlebar .spacer{flex:1}
+.tbtn{background:rgba(38,48,107,.45); color:var(--text); border:1px solid var(--border); border-radius:7px;
+  height:30px; min-width:32px; padding:0 8px; cursor:pointer; font-size:14px; display:inline-flex; align-items:center; justify-content:center; gap:5px}
+.tbtn:hover{background:rgba(64,78,160,.55); border-color:var(--purple)}
+.tbtn.on{border-color:var(--cyan); color:var(--cyan)}
+#runBtn{background:linear-gradient(135deg,#16a34a,#22c55e); border-color:#4ade80; color:#fff; font-weight:800;
+  padding:0 16px; height:32px; border-radius:8px; box-shadow:0 0 14px rgba(34,197,94,.55); font-size:14px}
+#runBtn:active{transform:scale(.96)}
+/* layout */
+#main{flex:1; display:flex; min-height:0; position:relative; z-index:1}
+#activity{width:48px; flex:0 0 48px; background:rgba(10,15,40,.92); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; align-items:center; padding-top:6px; gap:4px; z-index:25}
+.abtn{width:40px; height:40px; border:none; background:none; color:var(--dim); font-size:19px; cursor:pointer;
+  border-left:2px solid transparent; border-radius:0 8px 8px 0; display:flex; align-items:center; justify-content:center}
+.abtn:hover{color:var(--text)}
+.abtn.on{color:var(--pink); border-left-color:var(--pink); text-shadow:0 0 10px var(--pink)}
+#sidebar{width:238px; flex:0 0 238px; background:rgba(16,22,58,.94); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; min-height:0; z-index:24}
+#sidebar.hidden{display:none}
+.side-head{display:flex; align-items:center; justify-content:space-between; padding:10px 12px 6px;
+  font-size:11px; letter-spacing:1.4px; color:var(--muted); font-weight:700}
+.side-head .acts button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 4px;border-radius:5px}
+.side-head .acts button:hover{color:var(--cyan); background:rgba(64,78,160,.4)}
+.side-scroll{flex:1; overflow-y:auto; padding:2px 6px 12px}
+.tree-label{padding:5px 8px; font-size:13px; color:var(--text); font-weight:600}
+.fitem{display:flex; align-items:center; gap:7px; padding:6px 8px 6px 22px; border-radius:7px; cursor:pointer;
+  font-size:13.5px; color:#c9cffc; white-space:nowrap}
+.fitem:hover{background:rgba(64,78,160,.35)}
+.fitem.active{background:rgba(255,110,199,.16); color:#fff}
+.fitem .cicon{color:var(--blue); font-weight:800; font-style:italic; font-family:Georgia,serif; text-shadow:0 0 7px rgba(130,170,255,.8)}
+.fitem .fname{flex:1; overflow:hidden; text-overflow:ellipsis}
+.fitem .fops{display:none; gap:2px}
+.fitem:hover .fops{display:flex}
+.fitem .fops button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 3px}
+.fitem .fops button:hover{color:var(--pink)}
+.exitem{padding:7px 10px; border-radius:8px; cursor:pointer; margin:2px 2px}
+.exitem:hover{background:rgba(64,78,160,.35)}
+.exitem .t{font-size:13.5px; color:#e6e9ff}
+.exitem .d{font-size:11.5px; color:var(--muted); margin-top:1px}
+.side-note{margin:10px 8px; padding:10px; border:1px dashed var(--border); border-radius:10px; font-size:12px; color:var(--muted); line-height:1.6}
+.side-note b{color:var(--cyan)}
+kbd{background:#1d2658;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;font-family:inherit}
+/* editor column */
+#editorCol{flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; background:rgba(13,18,48,.88)}
+#tabs{display:flex; align-items:stretch; background:rgba(10,15,40,.9); border-bottom:1px solid var(--border);
+  overflow-x:auto; scrollbar-width:none; min-height:36px}
+#tabs::-webkit-scrollbar{display:none}
+.tab{display:flex; align-items:center; gap:7px; padding:0 8px 0 13px; font-size:13px; color:var(--muted);
+  background:var(--tab); border-right:1px solid var(--border); cursor:pointer; white-space:nowrap; position:relative}
+.tab.active{background:var(--tab-active); color:#fff}
+.tab.active::before{content:""; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,var(--pink),var(--cyan))}
+.tab .cicon{color:var(--blue); font-weight:800; font-style:italic; font-family:Georgia,serif}
+.tab .x{border:none;background:none;color:var(--dim);cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px}
+.tab .x:hover{color:#fff;background:rgba(255,110,199,.3)}
+.tab .dot{color:var(--pink); font-size:9px}
+#breadcrumb{padding:4px 14px; font-size:12px; color:var(--dim); border-bottom:1px solid rgba(38,48,107,.5); white-space:nowrap; overflow:hidden}
+#breadcrumb b{color:var(--muted); font-weight:600}
+#editorWrap{flex:1; display:flex; min-height:0; position:relative}
+#gutter{flex:0 0 auto; width:52px; overflow:hidden; background:rgba(10,15,40,.55); border-right:1px solid rgba(38,48,107,.6);
+  padding:12px 0; text-align:right; user-select:none}
+#gutterInner{font-family:Consolas,"Cascadia Code","JetBrains Mono",Menlo,"DejaVu Sans Mono",monospace;
+  font-size:var(--editor-font); line-height:var(--line-h); color:var(--dim); padding-right:12px}
+#gutterInner div{height:calc(var(--editor-font) * var(--line-h))}
+#gutterInner div.cur{color:var(--cyan); font-weight:700}
+#gutterInner div.err{color:#fff; background:rgba(255,107,129,.55); border-radius:3px}
+#codeArea{flex:1; position:relative; min-width:0; overflow:hidden}
+#lineHi{position:absolute; left:0; right:0; background:rgba(120,140,255,.09); border-top:1px solid rgba(120,140,255,.14);
+  border-bottom:1px solid rgba(120,140,255,.14); pointer-events:none; z-index:0}
+#errLine{position:absolute; left:0; right:0; background:rgba(255,107,129,.16); pointer-events:none; z-index:0; display:none}
+#hl,#editor{position:absolute; inset:0; margin:0; padding:12px 16px 60px 14px; border:none; outline:none; resize:none;
+  font-family:Consolas,"Cascadia Code","JetBrains Mono",Menlo,"DejaVu Sans Mono",monospace;
+  font-size:var(--editor-font); line-height:var(--line-h); tab-size:4; white-space:pre; overflow:auto}
+#hl{z-index:1; pointer-events:none; color:var(--text)}
+#hl code{font:inherit}
+#editor{z-index:2; background:transparent; color:transparent; caret-color:var(--pink); -webkit-text-fill-color:transparent}
+#editor::selection{background:rgba(255,110,199,.32)}
+body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
+.tok-kw{color:var(--pink); font-weight:600}
+.tok-type{color:var(--cyan)}
+.tok-str{color:#a7f3a1}
+.tok-num{color:var(--orange)}
+.tok-fn{color:var(--blue)}
+.tok-com{color:#7a82b8; font-style:italic}
+.tok-pre{color:var(--purple)}
+.tok-char{color:var(--yellow)}
+.tok-const{color:#ff9e9e}
+.br0{color:#ffd700}.br1{color:#da70d6}.br2{color:#4de8ff}
+#minimap{flex:0 0 92px; width:92px; background:rgba(10,15,40,.5); border-left:1px solid rgba(38,48,107,.6);
+  overflow:hidden; position:relative; cursor:pointer; display:none}
+#minimap pre{margin:0; padding:8px 6px; font-size:2.6px; line-height:1.5; color:#8b94c9;
+  font-family:Consolas,monospace; white-space:pre; pointer-events:none}
+#miniView{position:absolute; left:0; right:0; background:rgba(140,160,255,.14); border:1px solid rgba(140,160,255,.3); pointer-events:none}
+@media(min-width:980px){#minimap{display:block}}
+/* find bar */
+#findbar{display:none; align-items:center; gap:6px; padding:6px 10px; background:rgba(19,26,61,.97);
+  border-bottom:1px solid var(--border); flex-wrap:wrap; z-index:5}
+#findbar.open{display:flex}
+#findbar input{background:#0a0f28; border:1px solid var(--border); color:var(--text); border-radius:6px;
+  padding:6px 9px; font-size:13px; width:150px; outline:none}
+#findbar input:focus{border-color:var(--cyan)}
+#findbar button{background:rgba(38,48,107,.5); color:var(--text); border:1px solid var(--border); border-radius:6px;
+  padding:6px 10px; cursor:pointer; font-size:12.5px}
+#findbar button:hover{border-color:var(--purple)}
+#findCount{font-size:12px; color:var(--muted)}
+/* symbol keyboard */
+#symrow{display:none; gap:5px; padding:6px 8px; overflow-x:auto; scrollbar-width:none;
+  background:rgba(10,15,40,.94); border-top:1px solid var(--border)}
+#symrow::-webkit-scrollbar{display:none}
+#symrow button{flex:0 0 auto; min-width:38px; height:36px; border-radius:8px; border:1px solid var(--border);
+  background:rgba(38,48,107,.5); color:var(--cyan); font-family:Consolas,monospace; font-size:15px; cursor:pointer}
+#symrow button:active{background:rgba(255,110,199,.35); color:#fff}
+@media(max-width:820px){#symrow{display:flex}}
+/* bottom panel */
+#panel{flex:0 0 auto; height:212px; display:flex; flex-direction:column; background:rgba(9,13,36,.96);
+  border-top:1px solid var(--border); min-height:0}
+#panel.hidden{display:none}
+#panelTabs{display:flex; align-items:center; gap:2px; padding:0 8px; border-bottom:1px solid rgba(38,48,107,.6)}
+.ptab{background:none; border:none; color:var(--muted); font-size:11.5px; letter-spacing:1.2px; font-weight:700;
+  padding:8px 10px; cursor:pointer; border-bottom:2px solid transparent}
+.ptab.on{color:#fff; border-bottom-color:var(--pink)}
+.ptab .badge{background:var(--red); color:#fff; border-radius:8px; padding:0 6px; font-size:10px; margin-left:4px; display:none}
+#panelTabs .spacer{flex:1}
+#panelTabs .pbtn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:4px 6px;border-radius:5px}
+#panelTabs .pbtn:hover{color:var(--cyan)}
+.pane{flex:1; min-height:0; display:none; flex-direction:column}
+.pane.on{display:flex}
+#output{flex:1; overflow:auto; margin:0; padding:10px 14px; font-family:Consolas,"DejaVu Sans Mono",monospace;
+  font-size:13.5px; line-height:1.6; color:#d8ffe2; white-space:pre-wrap; word-break:break-word}
+#output .sys{color:var(--dim)}
+#output .err{color:var(--red)}
+#output .ok{color:var(--green)}
+#stdinBox{flex:1; background:transparent; border:none; outline:none; resize:none; color:var(--yellow);
+  font-family:Consolas,"DejaVu Sans Mono",monospace; font-size:14px; padding:10px 14px; line-height:1.6}
+.pane .hint{padding:6px 14px 0; font-size:12px; color:var(--muted)}
+#problems{flex:1; overflow:auto; padding:8px 12px; font-size:13px}
+.prob{display:flex; gap:9px; padding:7px 9px; border-radius:8px; cursor:pointer; align-items:flex-start}
+.prob:hover{background:rgba(255,107,129,.12)}
+.prob .ic{color:var(--red)}
+.prob .ln{color:var(--cyan); white-space:nowrap}
+.prob-none{color:var(--muted); padding:8px}
+/* status bar */
+#statusbar{height:27px; flex:0 0 27px; display:flex; align-items:center; gap:14px; padding:0 12px; z-index:30;
+  background:linear-gradient(90deg,#3b1163,#131a4d 55%,#07304a); border-top:1px solid var(--border);
+  font-size:12px; color:#cfd6ff; white-space:nowrap; overflow-x:auto; scrollbar-width:none}
+#statusbar::-webkit-scrollbar{display:none}
+#statusbar .sitem{display:inline-flex; gap:5px; align-items:center}
+#statusbar .grow{flex:1}
+#stRun{color:var(--green); font-weight:700}
+/* toast + modal */
+#toast{position:fixed; left:50%; bottom:44px; transform:translateX(-50%) translateY(20px); z-index:99;
+  background:rgba(22,30,74,.97); border:1px solid var(--purple); color:#fff; padding:9px 16px; border-radius:10px;
+  font-size:13.5px; opacity:0; pointer-events:none; transition:.25s; box-shadow:0 6px 30px rgba(0,0,0,.5); max-width:92vw; text-align:center}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+@media(max-width:820px){
+  #sidebar{position:absolute; left:48px; top:0; bottom:0; width:min(78vw,290px); flex:none;
+    box-shadow:8px 0 30px rgba(0,0,0,.5)}
+  #titlebar .appname{display:none}
+  #gutter{width:40px}
+  #panel{height:34dvh}
+  .tbtn{padding:0 6px}
+  #runBtn{padding:0 12px}
+}
+</style>
+</head>
+<body>
+<div id="sea" aria-hidden="true"></div>
+
+<header id="titlebar">
+  <span class="logo">🪼</span>
+  <span class="appname">JellyCode C Studio</span>
+  <span class="filename" id="titleFile">main.c</span>
+  <div class="spacer"></div>
+  <button class="tbtn" id="btnFormat" title="Format code (indent ঠিক করো)">⇥<span class="lbl"></span></button>
+  <button class="tbtn" id="btnFind" title="Find & Replace (Ctrl+F)">🔍</button>
+  <button class="tbtn" id="btnFontMinus" title="Font ছোট">A−</button>
+  <button class="tbtn" id="btnFontPlus" title="Font বড়">A+</button>
+  <button class="tbtn" id="btnWrap" title="Word wrap on/off">↵</button>
+  <button class="tbtn" id="btnCopy" title="Copy code">⧉</button>
+  <button class="tbtn" id="btnDownload" title="Download .c file">⬇</button>
+  <button class="tbtn" id="btnImport" title="Import .c file">⬆</button>
+  <input type="file" id="fileInput" accept=".c,.h,.txt" style="display:none">
+  <button id="runBtn" title="Run (Ctrl+Enter / F5)">▶ Run</button>
+</header>
+
+<div id="main">
+  <nav id="activity">
+    <button class="abtn on" data-panel="explorer" title="Explorer — files">🗂</button>
+    <button class="abtn" data-panel="examples" title="Practice examples — প্র্যাকটিস">📚</button>
+    <button class="abtn" data-panel="help" title="Help — সাহায্য">❓</button>
+  </nav>
+
+  <aside id="sidebar">
+    <div id="side-explorer">
+      <div class="side-head"><span>EXPLORER</span>
+        <span class="acts">
+          <button id="btnNewFile" title="New file">📄＋</button>
+          <button id="btnImport2" title="Import .c">⬆</button>
+        </span>
+      </div>
+      <div class="side-scroll">
+        <div class="tree-label">🪼 JELLYCODE-WORKSPACE</div>
+        <div id="fileList"></div>
+        <div class="side-note">💾 সব ফাইল অটো-সেভ হয় (localStorage)।<br>
+        ▶ <b>Run</b> চাপলেই কোড চলবে — ইন্টারনেট লাগবে না, পুরোপুরি <b>অফলাইন</b>।</div>
+      </div>
+    </div>
+    <div id="side-examples" style="display:none">
+      <div class="side-head"><span>PRACTICE — প্র্যাকটিস</span></div>
+      <div class="side-scroll">
+        <div class="side-note" style="margin-top:2px">রিটেকের টপিক অনুযায়ী তৈরি উদাহরণ। একটায় ক্লিক করলেই ফাইল খুলবে, তারপর <b>▶ Run</b> চাপো। নিজে বদলে বদলে প্র্যাকটিস করো! 💪</div>
+        <div id="exampleList"></div>
+      </div>
+    </div>
+    <div id="side-help" style="display:none">
+      <div class="side-head"><span>HELP — সাহায্য</span></div>
+      <div class="side-scroll">
+        <div class="side-note" style="margin-top:2px; line-height:2">
+          <b>কীভাবে চালাবে</b><br>
+          ১. কোড লেখো ✍️<br>
+          ২. <kbd>▶ Run</kbd> চাপো (বা <kbd>Ctrl</kbd>+<kbd>Enter</kbd>)<br>
+          ৩. scanf থাকলে নিচের <b>INPUT</b> ট্যাবে মান লিখে আবার Run করো<br><br>
+          <b>শর্টকাট</b><br>
+          <kbd>Ctrl</kbd>+<kbd>S</kbd> সেভ &nbsp; <kbd>Ctrl</kbd>+<kbd>F</kbd> খোঁজো<br>
+          <kbd>Ctrl</kbd>+<kbd>/</kbd> কমেন্ট &nbsp; <kbd>Tab</kbd> ইনডেন্ট<br>
+          <kbd>F5</kbd> রান<br><br>
+          <b>যা যা সাপোর্ট করে</b><br>
+          int, float, double, char, array (1D/2D), string, if-else, switch, for/while/do-while, function, recursion, pointer, struct, printf/scanf, string.h, math.h, malloc…<br><br>
+          🪼 মামু, রিটেকটা এবার পাশ হবেই ইনশাআল্লাহ! 💪
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <section id="editorCol">
+    <div id="tabs"></div>
+    <div id="breadcrumb">🪼 jellycode-workspace &nbsp;›&nbsp; <b id="crumbFile">main.c</b> &nbsp;›&nbsp; <span id="crumbFn">main()</span></div>
+    <div id="findbar">
+      <input id="findInput" placeholder="Find — খুঁজো">
+      <input id="replaceInput" placeholder="Replace — বদলাও">
+      <button id="btnFindNext">Find Next</button>
+      <button id="btnReplaceOne">Replace</button>
+      <button id="btnReplaceAll">Replace All</button>
+      <span id="findCount"></span>
+      <button id="btnFindClose">✕</button>
+    </div>
+    <div id="editorWrap">
+      <div id="gutter"><div id="gutterInner"></div></div>
+      <div id="codeArea">
+        <div id="lineHi"></div>
+        <div id="errLine"></div>
+        <pre id="hl" aria-hidden="true"><code id="hlCode"></code></pre>
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"
+          aria-label="C code editor"></textarea>
+      </div>
+      <div id="minimap"><pre id="miniPre"></pre><div id="miniView"></div></div>
+    </div>
+    <div id="symrow" aria-label="Symbol keyboard"></div>
+    <div id="panel">
+      <div id="panelTabs">
+        <button class="ptab on" data-pane="output">OUTPUT</button>
+        <button class="ptab" data-pane="input">INPUT <span style="letter-spacing:0">(scanf)</span></button>
+        <button class="ptab" data-pane="problems">PROBLEMS<span class="badge" id="probBadge">1</span></button>
+        <div class="spacer"></div>
+        <button class="pbtn" id="btnClearOut" title="Clear output">🗑</button>
+        <button class="pbtn" id="btnPanelToggle" title="Hide/show panel">⌄</button>
+      </div>
+      <div class="pane on" id="pane-output"><pre id="output"><span class="sys">🪼 JellyCode ready. ▶ Run চাপলেই আউটপুট এখানে আসবে।</span></pre></div>
+      <div class="pane" id="pane-input">
+        <div class="hint">scanf-এর ইনপুট এখানে লেখো (স্পেস বা নতুন লাইন দিয়ে আলাদা করে), তারপর ▶ Run চাপো। যেমন: <b>10 20</b></div>
+        <textarea id="stdinBox" spellcheck="false" placeholder="10 20"></textarea>
+      </div>
+      <div class="pane" id="pane-problems"><div id="problems"><div class="prob-none">✅ No problems — কোনো সমস্যা নেই।</div></div></div>
+    </div>
+  </section>
+</div>
+
+<footer id="statusbar">
+  <span class="sitem">🪼 JellyCode</span>
+  <span class="sitem" id="stProblems">⊘ 0 &nbsp;⚠ 0</span>
+  <span class="grow"></span>
+  <span class="sitem" id="stRun"></span>
+  <span class="sitem" id="stPos">Ln 1, Col 1</span>
+  <span class="sitem">Spaces: 4</span>
+  <span class="sitem">UTF-8</span>
+  <span class="sitem" id="stFont">14px</span>
+  <span class="sitem" style="color:var(--cyan)">C</span>
+  <span class="sitem">📴 Offline</span>
+</footer>
+<div id="toast"></div>
+
+<script>
+/*__INTERPRETER__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>
