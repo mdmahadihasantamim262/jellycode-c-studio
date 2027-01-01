@@ -245,14 +245,76 @@ function setCode(code, keepCursor) {
   editor.value = code;
   if (keepCursor) editor.selectionStart = editor.selectionEnd = Math.min(pos, code.length);
   files[active] = code;
-  renderEditor(); saveState();
+  renderEditor(); saveState(); recordHistory();
+}
+
+/* ---------- undo / redo history (per file) ---------- */
+const histByFile = {};
+let histTimer = null, applyingHistory = false;
+let undoBtn = null, redoBtn = null;
+function hist() {
+  if (!histByFile[active]) histByFile[active] = { undo: [], redo: [] };
+  return histByFile[active];
+}
+function snapshot() {
+  return { value: editor.value, s: editor.selectionStart, e: editor.selectionEnd };
+}
+function updateUndoBtns() {
+  const h = active ? hist() : { undo: [], redo: [] };
+  const canUndo = h.undo.some(x => x.value !== editor.value);
+  const canRedo = h.redo.length > 0;
+  if (undoBtn) { undoBtn.disabled = !canUndo; undoBtn.style.opacity = canUndo ? '1' : '.35'; }
+  if (redoBtn) { redoBtn.disabled = !canRedo; redoBtn.style.opacity = canRedo ? '1' : '.35'; }
+}
+function recordHistory() {
+  if (applyingHistory || !active) return;
+  const h = hist();
+  const snap = snapshot();
+  if (!h.undo.length || h.undo[h.undo.length - 1].value !== snap.value) {
+    h.undo.push(snap);
+    if (h.undo.length > 100) h.undo.shift();
+  }
+  h.redo = [];
+  updateUndoBtns();
+}
+function recordHistorySoon() {
+  clearTimeout(histTimer);
+  histTimer = setTimeout(recordHistory, 700);
+}
+function applySnapshot(snap) {
+  applyingHistory = true;
+  editor.value = snap.value;
+  editor.selectionStart = Math.min(snap.s, snap.value.length);
+  editor.selectionEnd = Math.min(snap.e, snap.value.length);
+  files[active] = editor.value;
+  if (errorLine) errorLine = 0;
+  renderEditor(); saveState(); editor.focus();
+  applyingHistory = false;
+  updateUndoBtns();
+}
+function undoEdit() {
+  clearTimeout(histTimer);
+  const h = hist();
+  while (h.undo.length && h.undo[h.undo.length - 1].value === editor.value) h.undo.pop();
+  if (!h.undo.length) { toast('↩ Undo করার কিছু নাই'); updateUndoBtns(); return; }
+  h.redo.push(snapshot());
+  applySnapshot(h.undo.pop());
+  toast('↩ Undo');
+}
+function redoEdit() {
+  clearTimeout(histTimer);
+  const h = hist();
+  if (!h.redo.length) { toast('↪ Redo করার কিছু নাই'); updateUndoBtns(); return; }
+  h.undo.push(snapshot());
+  applySnapshot(h.redo.pop());
+  toast('↪ Redo');
 }
 function insertAtCursor(text, cursorBack) {
   const s = editor.selectionStart, e = editor.selectionEnd;
   editor.setRangeText(text, s, e, 'end');
   if (cursorBack) editor.selectionStart = editor.selectionEnd = editor.selectionStart - cursorBack;
   files[active] = editor.value;
-  renderEditor(); saveState();
+  renderEditor(); saveState(); recordHistory();
   editor.focus();
 }
 
@@ -297,7 +359,10 @@ function openFile(name) {
   errorLine = 0;
   editor.value = files[name];
   editor.scrollTop = 0;
-  renderFiles(); renderEditor(); saveState();
+  if (!histByFile[name] || !histByFile[name].undo.length) {
+    histByFile[name] = { undo: [{ value: files[name], s: 0, e: 0 }], redo: [] };
+  }
+  renderFiles(); renderEditor(); saveState(); updateUndoBtns();
 }
 function closeTab(name) {
   openTabs = openTabs.filter(n => n !== name);
@@ -524,7 +589,7 @@ function replaceOne() {
   const sel = editor.value.slice(editor.selectionStart, editor.selectionEnd);
   if (sel === q) {
     editor.setRangeText(r, editor.selectionStart, editor.selectionEnd, 'end');
-    files[active] = editor.value; renderEditor(); saveState();
+    files[active] = editor.value; renderEditor(); saveState(); recordHistory();
   }
   findNext();
 }
@@ -578,7 +643,7 @@ let ctrlSticky = false, ctrlBtn = null, lastShortcutAt = 0, lastShortcutKey = ''
 function setCtrlSticky(on) {
   ctrlSticky = on;
   if (ctrlBtn) ctrlBtn.classList.toggle('on', on);
-  if (on) toast('Ctrl চাপা আছে — এখন keyboard-এ s / f / / / z চাপো');
+  if (on) toast('Ctrl চাপা আছে — এখন keyboard-এ s / f / / / z / y চাপো');
 }
 function handleShortcut(k) {
   const now = Date.now();
@@ -589,10 +654,10 @@ function handleShortcut(k) {
   else if (k === '/') toggleComment();
   else if (k === 'enter') runCode();
   else if (k === 'a') { editor.focus(); editor.select(); }
-  else if (k === 'z') { editor.focus(); document.execCommand('undo'); files[active] = editor.value; renderEditor(); saveState(); }
-  else if (k === 'y') { editor.focus(); document.execCommand('redo'); files[active] = editor.value; renderEditor(); saveState(); }
+  else if (k === 'z') undoEdit();
+  else if (k === 'y') redoEdit();
   else if (k === 'c') { $('btnCopy').click(); }
-  else if (k === 'x') { editor.focus(); document.execCommand('cut'); files[active] = editor.value; renderEditor(); saveState(); }
+  else if (k === 'x') { editor.focus(); document.execCommand('cut'); files[active] = editor.value; renderEditor(); saveState(); recordHistory(); }
   else toast('Ctrl+' + k.toUpperCase() + ' — এই shortcut নাই। Ctrl+S/F/Z/A চেষ্টা করো');
 }
 function setFont(px, announce) {
@@ -685,7 +750,7 @@ function buildSymRow() {
     const a = editor.selectionStart, b = editor.selectionEnd;
     if (a === b && a > 0) { editor.value = editor.value.slice(0, a - 1) + editor.value.slice(a); editor.selectionStart = editor.selectionEnd = a - 1; }
     else if (a !== b) { editor.value = editor.value.slice(0, a) + editor.value.slice(b); editor.selectionStart = editor.selectionEnd = a; }
-    files[active] = editor.value; renderEditor(); saveState(); editor.focus();
+    files[active] = editor.value; renderEditor(); saveState(); recordHistory(); editor.focus();
   });
   row.appendChild(back);
   ctrlBtn = document.createElement('button');
@@ -694,6 +759,19 @@ function buildSymRow() {
   ctrlBtn.addEventListener('mousedown', e => e.preventDefault());
   ctrlBtn.addEventListener('click', () => { setCtrlSticky(!ctrlSticky); editor.focus(); });
   row.appendChild(ctrlBtn);
+  undoBtn = document.createElement('button');
+  undoBtn.type = 'button'; undoBtn.className = 'sym-short'; undoBtn.textContent = '↩';
+  undoBtn.title = 'Undo (Ctrl+Z)'; undoBtn.setAttribute('aria-label', 'Undo');
+  undoBtn.addEventListener('mousedown', e => e.preventDefault());
+  undoBtn.addEventListener('click', () => undoEdit());
+  row.appendChild(undoBtn);
+  redoBtn = document.createElement('button');
+  redoBtn.type = 'button'; redoBtn.className = 'sym-short'; redoBtn.textContent = '↪';
+  redoBtn.title = 'Redo (Ctrl+Y)'; redoBtn.setAttribute('aria-label', 'Redo');
+  redoBtn.addEventListener('mousedown', e => e.preventDefault());
+  redoBtn.addEventListener('click', () => redoEdit());
+  row.appendChild(redoBtn);
+  updateUndoBtns();
   [['💾', 'Save (Ctrl+S)', () => saveNow()],
    ['🔍', 'Find (Ctrl+F)', () => openFind()],
    ['//', 'Comment (Ctrl+/)', () => toggleComment()]].forEach(([label, title, fn]) => {
@@ -727,7 +805,7 @@ const PAIRS = { '(':')', '[':']', '{':'}', '"':'"', "'":"'" };
 editor.addEventListener('input', () => {
   files[active] = editor.value;
   if (errorLine) errorLine = 0;
-  renderEditor(); saveState();
+  renderEditor(); saveState(); recordHistorySoon();
 });
 editor.addEventListener('beforeinput', e => {
   if (!ctrlSticky) return;
@@ -758,6 +836,8 @@ editor.addEventListener('keydown', e => {
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); files[active] = editor.value; saveState(); toast('💾 Saved — ' + active); return; }
   if ((mod && e.key === 'Enter') || e.key === 'F5') { e.preventDefault(); runCode(); return; }
   if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); openFind(); return; }
+  if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoEdit(); return; }
+  if ((mod && e.shiftKey && e.key.toLowerCase() === 'z') || (mod && e.key.toLowerCase() === 'y')) { e.preventDefault(); redoEdit(); return; }
   if (mod && e.key === '/') { e.preventDefault(); toggleComment(); return; }
   if (e.key === 'Tab') {
     e.preventDefault();
@@ -817,7 +897,7 @@ function indentSelection() {
   const block = val.slice(lineStart, e);
   const indented = block.split('\n').map(l => '    ' + l).join('\n');
   editor.setRangeText(indented, lineStart, e, 'select');
-  files[active] = editor.value; renderEditor(); saveState(); editor.focus();
+  files[active] = editor.value; renderEditor(); saveState(); recordHistory(); editor.focus();
 }
 function dedentSelection() {
   const s = editor.selectionStart, e = editor.selectionEnd;
@@ -826,7 +906,7 @@ function dedentSelection() {
   const block = val.slice(lineStart, e);
   const dedented = block.split('\n').map(l => l.replace(/^ {1,4}/, '')).join('\n');
   editor.setRangeText(dedented, lineStart, e, 'select');
-  files[active] = editor.value; renderEditor(); saveState(); editor.focus();
+  files[active] = editor.value; renderEditor(); saveState(); recordHistory(); editor.focus();
 }
 function toggleComment() {
   const s = editor.selectionStart, e = editor.selectionEnd;
@@ -842,7 +922,7 @@ function toggleComment() {
     return l.replace(/^(\s*)/, '$1// ');
   }).join('\n');
   editor.setRangeText(changed, lineStart, lineEnd, 'select');
-  files[active] = editor.value; renderEditor(); saveState(); editor.focus();
+  files[active] = editor.value; renderEditor(); saveState(); recordHistory(); editor.focus();
 }
 function openFind() {
   $('findbar').classList.add('open');

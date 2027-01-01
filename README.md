@@ -114,6 +114,14 @@ node dev/test-interpreter.js
 - 🗂️ Virtual file handling in the interpreter (`fopen`/`fprintf`/`fgets`/`fclose`)
 - ☁️ One-tap backup export for Google Drive + restore from backup file
 
+## 📝 Changelog
+
+- **v1.2.1** — Undo/Redo buttons (↩/↪) with per-file history, Ctrl+Z / Ctrl+Y
+- **v1.2** — Pinch zoom, focus mode, sticky-Ctrl phone shortcuts, combined
+  Mid/Final + Anisul Islam syllabus tracker (22 examples), Drive backup export,
+  virtual file handling in the interpreter
+- **v1.0** — First release: jellyfish-themed offline C IDE for web + Android
+
 ## 🗺️ Roadmap
 
 - [x] Syllabus practice tracker with progress
