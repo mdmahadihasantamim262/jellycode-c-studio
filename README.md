@@ -26,8 +26,14 @@ HTML file for the web and as a native Android app that embeds the exact same IDE
   libraries, zero CDN requests, so it truly works offline
 - **Student-friendly errors** — problems panel shows the line number and a
   simple explanation; clicking a problem jumps to that line
-- **14 practice examples** — Hello World, if-else grading, loops, star patterns,
-  arrays, strings, functions, recursion, pointer swap, structs, and more
+- **Syllabus practice tracker** — Mid + Final syllabus combined with the
+  Anisul Islam C playlist (topics tagged with exam marks / playlist number,
+  done-checkboxes and a progress bar), 22 ready examples
+- **Phone-first shortcuts** — sticky Ctrl key (tap Ctrl, then tap S/F/Z…),
+  direct 💾 🔍 // buttons, pinch-to-zoom editor, ⛶ focus/full-code mode
+- **☁️ Drive backup** — export all files + syllabus progress as one dated
+  backup file, then upload it to your Drive folder (manual upload, restore
+  supported)
 - **Mobile-first editing** — symbol keyboard row (`{ } ( ) ; " #` …), big Run
   button, auto-save to local storage
 - **Editor essentials** — multiple files, find & replace, auto-close brackets,
@@ -96,9 +102,21 @@ python3 dev/build-html.py
 node dev/test-interpreter.js
 ```
 
+## 📝 Changelog
+
+### v1.2
+- 🤏 Pinch-to-zoom editor (two fingers, 10–28px) + Ctrl+wheel on laptop
+- ⛶ Focus mode — hide activity bar, sidebar and panel for full-screen code
+- 📱 Sticky Ctrl key for phones + direct Save / Find / Comment buttons
+- 🎓 Combined Mid + Final syllabus & Anisul Islam playlist tracker with
+  progress bar and 8 new examples (operators/CLO1, nested if, math, series,
+  2D array, error finding, file handling, advanced C)
+- 🗂️ Virtual file handling in the interpreter (`fopen`/`fprintf`/`fgets`/`fclose`)
+- ☁️ One-tap backup export for Google Drive + restore from backup file
+
 ## 🗺️ Roadmap
 
-- [ ] More practice problems with difficulty levels
+- [x] Syllabus practice tracker with progress
 - [ ] Step-by-step execution visualizer
 - [ ] Export output / share code as image
 - [ ] Signed release APK

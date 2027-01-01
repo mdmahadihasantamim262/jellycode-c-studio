@@ -148,6 +148,43 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
 #symrow button{flex:0 0 auto; min-width:38px; height:36px; border-radius:8px; border:1px solid var(--border);
   background:rgba(38,48,107,.5); color:var(--cyan); font-family:Consolas,monospace; font-size:15px; cursor:pointer}
 #symrow button:active{background:rgba(255,110,199,.35); color:#fff}
+#symrow button.sym-run{position:sticky; left:0; z-index:2; min-width:86px; background:linear-gradient(135deg,#16a34a,#22c55e);
+  border-color:#4ade80; color:#fff; font-weight:800; font-family:inherit; box-shadow:6px 0 12px rgba(0,0,0,.45),0 0 12px rgba(34,197,94,.5)}
+#symrow button.sym-key{min-width:52px; font-family:inherit; font-weight:700}
+#symrow button.sym-ctrl{min-width:58px; font-family:inherit; font-weight:800; color:var(--yellow); border-color:rgba(255,224,102,.5)}
+#symrow button.sym-ctrl.on{background:linear-gradient(135deg,#b45309,#f59e0b); color:#fff; border-color:#fbbf24;
+  box-shadow:0 0 14px rgba(245,158,11,.75)}
+#symrow button.sym-short{min-width:46px; font-family:inherit; font-weight:700; font-size:13px}
+#editor{touch-action:pan-x pan-y}
+/* focus / full-code mode */
+body.focus #activity, body.focus #sidebar, body.focus #panel, body.focus #breadcrumb{display:none !important}
+#focusExit{display:none; position:fixed; right:12px; bottom:64px; z-index:60; padding:9px 14px; border-radius:999px;
+  background:rgba(22,30,74,.95); border:1px solid var(--cyan); color:#fff; font-weight:700; font-size:13px; cursor:pointer;
+  box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 12px rgba(77,232,255,.4)}
+body.focus #focusExit{display:block}
+#btnFocus.on{border-color:var(--cyan); color:var(--cyan)}
+/* syllabus tracker */
+.prog-wrap{margin:2px 8px 10px; padding:10px; border:1px solid var(--border); border-radius:10px; background:rgba(22,30,74,.55)}
+.prog-label{font-size:12px; color:var(--muted); display:flex; justify-content:space-between; margin-bottom:6px}
+.prog-label b{color:var(--cyan)}
+.prog-track{height:9px; border-radius:99px; background:#0a0f28; overflow:hidden; border:1px solid var(--border)}
+.prog-fill{height:100%; width:0; border-radius:99px; transition:width .35s;
+  background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan))}
+.sec-head{margin:14px 8px 4px; font-size:12px; font-weight:800; letter-spacing:.6px; color:var(--pink)}
+.sec-sub{margin:0 8px 6px; font-size:11.5px; color:var(--dim); line-height:1.5}
+.topic{display:flex; gap:8px; align-items:flex-start; padding:7px 9px; margin:2px 2px; border-radius:8px; cursor:pointer}
+.topic:hover{background:rgba(64,78,160,.35)}
+.topic input[type=checkbox]{width:17px; height:17px; margin-top:1px; accent-color:#22c55e; flex:0 0 auto; cursor:pointer}
+.topic .tt{font-size:13.5px; color:#e6e9ff; line-height:1.35}
+.topic.done .tt{color:var(--dim); text-decoration:line-through}
+.topic .tags{margin-top:3px; display:flex; flex-wrap:wrap; gap:4px}
+.tag{font-size:10px; font-weight:700; padding:1px 6px; border-radius:99px; border:1px solid var(--border); color:var(--muted)}
+.tag.mid{color:#ffd166; border-color:rgba(255,209,102,.55)}
+.tag.final{color:#ff9ee2; border-color:rgba(255,110,199,.55)}
+.tag.pl{color:var(--cyan); border-color:rgba(77,232,255,.45)}
+.backup-btns{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap}
+.backup-btns button{flex:1; padding:8px 6px; border-radius:8px; border:1px solid var(--border); cursor:pointer;
+  background:rgba(38,48,107,.55); color:var(--text); font-size:12.5px; font-weight:700}
 @media(max-width:820px){#symrow{display:flex}}
 /* bottom panel */
 #panel{flex:0 0 auto; height:212px; display:flex; flex-direction:column; background:rgba(9,13,36,.96);
@@ -196,8 +233,11 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
   #titlebar .appname{display:none}
   #gutter{width:40px}
   #panel{height:34dvh}
-  .tbtn{padding:0 6px}
-  #runBtn{padding:0 12px}
+  #titlebar{gap:5px; padding:0 8px}
+  #titlebar .filename{display:none}
+  .tbtn{padding:0 6px; min-width:30px}
+  #btnFormat,#btnWrap,#btnCopy,#btnImport{display:none}
+  #runBtn{padding:0 14px; flex:0 0 auto; margin-left:auto}
 }
 </style>
 </head>
@@ -217,7 +257,9 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
   <button class="tbtn" id="btnCopy" title="Copy code">⧉</button>
   <button class="tbtn" id="btnDownload" title="Download .c file">⬇</button>
   <button class="tbtn" id="btnImport" title="Import .c file">⬆</button>
-  <input type="file" id="fileInput" accept=".c,.h,.txt" style="display:none">
+  <input type="file" id="fileInput" accept=".c,.h,.txt,.json" style="display:none">
+  <button class="tbtn" id="btnBackup" title="☁️ Drive backup — ব্যাকআপ ফাইল ডাউনলোড করে Drive-এর Jelly folder-এ upload করো">☁️</button>
+  <button class="tbtn" id="btnFocus" title="⛶ Focus mode — পুরো স্ক্রিনে শুধু কোড">⛶</button>
   <button id="runBtn" title="Run (Ctrl+Enter / F5)">▶ Run</button>
 </header>
 
@@ -240,13 +282,20 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
         <div class="tree-label">🪼 JELLYCODE-WORKSPACE</div>
         <div id="fileList"></div>
         <div class="side-note">💾 সব ফাইল অটো-সেভ হয় (localStorage)।<br>
-        ▶ <b>Run</b> চাপলেই কোড চলবে — ইন্টারনেট লাগবে না, পুরোপুরি <b>অফলাইন</b>।</div>
+        ▶ <b>Run</b> চাপলেই কোড চলবে — ইন্টারনেট লাগবে না, পুরোপুরি <b>অফলাইন</b>।<br>
+        ☁️ <b>Drive backup:</b> backup ফাইল download হবে, তারপর Drive-এর <b>Jelly</b> folder-এ নিজে upload করো (auto-upload হয় না)।
+          <div class="backup-btns">
+            <button id="btnBackup2" type="button">☁️ Backup</button>
+            <button id="btnRestore" type="button">♻️ Restore</button>
+          </div>
+        </div>
       </div>
     </div>
     <div id="side-examples" style="display:none">
-      <div class="side-head"><span>PRACTICE — প্র্যাকটিস</span></div>
+      <div class="side-head"><span>PRACTICE — সিলেবাস</span></div>
       <div class="side-scroll">
-        <div class="side-note" style="margin-top:2px">রিটেকের টপিক অনুযায়ী তৈরি উদাহরণ। একটায় ক্লিক করলেই ফাইল খুলবে, তারপর <b>▶ Run</b> চাপো। নিজে বদলে বদলে প্র্যাকটিস করো! 💪</div>
+        <div class="side-note" style="margin-top:2px">তোমার <b>Mid + Final সিলেবাস</b> আর <b>আনিসুল ইসলাম</b> স্যারের C playlist — দুইটা মিলিয়ে একটাই learning path। টপিকে ক্লিক করলেই practice ফাইল খুলবে, শেষ হলে ✅ tick দাও। 💪</div>
+        <div id="syllabusProgress"></div>
         <div id="exampleList"></div>
       </div>
     </div>
@@ -258,10 +307,18 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
           ১. কোড লেখো ✍️<br>
           ২. <kbd>▶ Run</kbd> চাপো (বা <kbd>Ctrl</kbd>+<kbd>Enter</kbd>)<br>
           ৩. scanf থাকলে নিচের <b>INPUT</b> ট্যাবে মান লিখে আবার Run করো<br><br>
-          <b>শর্টকাট</b><br>
+          <b>শর্টকাট (ল্যাপটপ)</b><br>
           <kbd>Ctrl</kbd>+<kbd>S</kbd> সেভ &nbsp; <kbd>Ctrl</kbd>+<kbd>F</kbd> খোঁজো<br>
           <kbd>Ctrl</kbd>+<kbd>/</kbd> কমেন্ট &nbsp; <kbd>Tab</kbd> ইনডেন্ট<br>
-          <kbd>F5</kbd> রান<br><br>
+          <kbd>F5</kbd> রান &nbsp; <kbd>Ctrl</kbd>+wheel জুম<br><br>
+          <b>শর্টকাট (ফোন 📱)</b><br>
+          ফোনে Ctrl key নাই, তাই নিচের row-তে <kbd>Ctrl</kbd> বাটনটা একবার চাপো (হলুদ হয়ে জ্বলবে), তারপর keyboard-এ <kbd>s</kbd> / <kbd>f</kbd> / <kbd>/</kbd> / <kbd>z</kbd> চাপলেই Ctrl+S / Ctrl+F / Ctrl+/ / Ctrl+Z হয়ে যাবে — দুইটা key একসাথে ধরা লাগবে না!<br>
+          সরাসরি বাটনও আছে: <kbd>💾</kbd> সেভ <kbd>🔍</kbd> খোঁজো <kbd>//</kbd> কমেন্ট <kbd>▶ RUN</kbd> = F5<br><br>
+          <b>জুম ও ফোকাস</b><br>
+          🤏 কোডের উপর দুই আঙুলে <b>pinch</b> করলেই লেখা বড়/ছোট হবে।<br>
+          ⛶ উপরের বাটনে <b>Focus mode</b> — বাম পাশের আইকন আর নিচের panel লুকিয়ে পুরো স্ক্রিনে শুধু কোড।<br><br>
+          <b>☁️ Drive backup</b><br>
+          ☁️ বাটনে সব ফাইল + সিলেবাস progress একটা backup ফাইলে download হবে। তারপর Drive-এর <b>Jelly</b> folder-এ ফাইলটা upload করে রাখো। ফেরত আনতে Explorer থেকে <b>♻️ Restore</b>।<br><br>
           <b>যা যা সাপোর্ট করে</b><br>
           int, float, double, char, array (1D/2D), string, if-else, switch, for/while/do-while, function, recursion, pointer, struct, printf/scanf, string.h, math.h, malloc…<br><br>
           🪼 মামু, রিটেকটা এবার পাশ হবেই ইনশাআল্লাহ! 💪
@@ -325,6 +382,7 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
   <span class="sitem" style="color:var(--cyan)">C</span>
   <span class="sitem">📴 Offline</span>
 </footer>
+<button id="focusExit" type="button">⛶ Focus থেকে বের হও</button>
 <div id="toast"></div>
 
 <script>
@@ -534,7 +592,7 @@ const TYPE_SIZES = { char:1, bool:1, short:2, int:4, float:4, long:8, double:8, 
 class Parser {
   constructor(toks) {
     this.toks = toks; this.pos = 0;
-    this.typedefs = new Map();   // name -> type
+    this.typedefs = new Map([['FILE', T('void')], ['size_t', T('long', { unsigned: true })]]); // built-in typedefs
     this.structs = new Map();    // name -> {fields:[{name,type}], size(cells)}
     this.enumConsts = new Map();
   }
@@ -974,6 +1032,8 @@ class Interp {
     this.randState = 1;
     this.stringBlocks = new Map();
     this.staticVars = new Map();
+    this.vfiles = new Map();     // name -> {content} virtual files (file handling practice)
+    this.openFiles = new Map();  // block id -> {file, mode, pos}
   }
   step(line) {
     if (++this.steps > this.stepLimit) {
@@ -1775,6 +1835,12 @@ function ptrArg(interp, args, env, i, line) {
   if (!isPtr(r.v)) throw new CError('Expected a string/pointer argument here.', line);
   return r.v;
 }
+function writeVirtualFile(open, s) {
+  const c = open.file.content;
+  if (open.mode.includes('a')) { open.file.content = c + s; open.pos = open.file.content.length; return; }
+  open.file.content = c.slice(0, open.pos) + s + c.slice(open.pos + s.length);
+  open.pos += s.length;
+}
 const BUILTINS = {
   printf(interp, args, env, line) {
     if (!args.length) throw new CError('printf needs a format string.', line);
@@ -1783,10 +1849,12 @@ const BUILTINS = {
     interp.emit(s);
     return { v: s.length, t: T('int') };
   },
-  fprintf(interp, args, env, line) { // ignore stream arg
+  fprintf(interp, args, env, line) {
     const fmt = interp.readString(ptrArg(interp, args, env, 1, line), line);
     const s = formatPrintf(interp, fmt, args.slice(2), env, line);
-    interp.emit(s);
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) writeVirtualFile(open, s); else interp.emit(s);
     return { v: s.length, t: T('int') };
   },
   sprintf(interp, args, env, line) {
@@ -1814,7 +1882,10 @@ const BUILTINS = {
     return { v: 0, t: T('int') };
   },
   fputs(interp, args, env, line) {
-    interp.emit(interp.readString(ptrArg(interp, args, env, 0, line), line));
+    const s = interp.readString(ptrArg(interp, args, env, 0, line), line);
+    const stream = args.length > 1 ? ev(interp, args, env, 1).v : null;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) writeVirtualFile(open, s); else interp.emit(s);
     return { v: 0, t: T('int') };
   },
   putchar(interp, args, env) {
@@ -1839,6 +1910,18 @@ const BUILTINS = {
   fgets(interp, args, env, line) {
     const dst = ptrArg(interp, args, env, 0, line);
     const n = Math.trunc(numArg(interp, args, env, 1));
+    const stream = args.length > 2 ? ev(interp, args, env, 2).v : null;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) {
+      const content = open.file.content;
+      if (open.pos >= content.length) return { v: NULL_PTR, t: ptrTo(T('char')) };
+      let end = content.indexOf('\n', open.pos);
+      end = end < 0 ? content.length : end + 1;
+      const s = content.slice(open.pos, Math.min(end, open.pos + Math.max(0, n - 1)));
+      open.pos += s.length;
+      interp.writeString(dst, s, line);
+      return { v: dst, t: ptrTo(T('char')) };
+    }
     if (interp.stdinPos >= interp.stdin.length) return { v: NULL_PTR, t: ptrTo(T('char')) };
     let end = interp.stdin.indexOf('\n', interp.stdinPos);
     end = end < 0 ? interp.stdin.length : end + 1;
@@ -1846,6 +1929,60 @@ const BUILTINS = {
     interp.stdinPos += s.length;
     interp.writeString(dst, s, line);
     return { v: dst, t: ptrTo(T('char')) };
+  },
+  fopen(interp, args, env, line) {
+    const name = interp.readString(ptrArg(interp, args, env, 0, line), line);
+    const mode = interp.readString(ptrArg(interp, args, env, 1, line), line);
+    let file = interp.vfiles.get(name);
+    if (mode.includes('w')) { file = { content: '' }; interp.vfiles.set(name, file); }
+    else if (mode.includes('a')) { if (!file) { file = { content: '' }; interp.vfiles.set(name, file); } }
+    else if (!file) return { v: NULL_PTR, t: T('void', { ptr: 1 }) }; // "r" on missing file -> NULL
+    const block = interp.alloc(1);
+    interp.openFiles.set(block, { file, mode, pos: mode.includes('a') ? file.content.length : 0 });
+    return { v: makePtr(block, 0), t: T('void', { ptr: 1 }) };
+  },
+  fclose(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    if (isPtr(stream)) interp.openFiles.delete(stream.block);
+    return { v: 0, t: T('int') };
+  },
+  fscanf(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    const fmt = interp.readString(ptrArg(interp, args, env, 1, line), line);
+    if (!open) return { v: doScanf(interp, fmt, args.slice(2), env, line), t: T('int') };
+    const savedText = interp.stdin, savedPos = interp.stdinPos;
+    interp.stdin = open.file.content; interp.stdinPos = open.pos;
+    try {
+      const r = doScanf(interp, fmt, args.slice(2), env, line);
+      open.pos = interp.stdinPos;
+      return { v: r, t: T('int') };
+    } finally { interp.stdin = savedText; interp.stdinPos = savedPos; }
+  },
+  fgetc(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (!open) return BUILTINS.getchar(interp, args, env, line);
+    if (open.pos >= open.file.content.length) return { v: -1, t: T('int') };
+    return { v: open.file.content.charCodeAt(open.pos++), t: T('int') };
+  },
+  fputc(interp, args, env, line) {
+    const c = Math.trunc(numArg(interp, args, env, 0)) & 0xff;
+    const stream = args.length > 1 ? ev(interp, args, env, 1).v : null;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) writeVirtualFile(open, String.fromCharCode(c)); else interp.emit(String.fromCharCode(c));
+    return { v: c, t: T('int') };
+  },
+  feof(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    return { v: open && open.pos >= open.file.content.length ? 1 : 0, t: T('int') };
+  },
+  rewind(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) open.pos = 0;
+    return { v: 0, t: T('void') };
   },
   strlen(interp, args, env, line) { return { v: interp.readString(ptrArg(interp, args, env, 0, line), line).length, t: T('long', { unsigned: true }) }; },
   strcpy(interp, args, env, line) {
@@ -2057,6 +2194,58 @@ const EXAMPLES = [
    code:'#include <stdio.h>\n\nint main() {\n    int n, isPrime = 1;\n    printf("Enter a number: ");\n    scanf("%d", &n);\n\n    if (n < 2) {\n        isPrime = 0;\n    }\n    for (int i = 2; i < n; i++) {\n        if (n % i == 0) {\n            isPrime = 0;\n            break;\n        }\n    }\n\n    if (isPrime) {\n        printf("%d is a prime number\\n", n);\n    } else {\n        printf("%d is not prime\\n", n);\n    }\n    return 0;\n}\n' },
  { file:'calculator.c', title:'🧮 Switch Calculator', desc:'switch-case — INPUT: 10 * 4', stdin:'10 * 4',
    code:'#include <stdio.h>\n\nint main() {\n    int a, b;\n    char op;\n    printf("Enter: number operator number\\n");\n    scanf("%d %c %d", &a, &op, &b);\n\n    switch (op) {\n        case \'+\':\n            printf("Result = %d\\n", a + b);\n            break;\n        case \'-\':\n            printf("Result = %d\\n", a - b);\n            break;\n        case \'*\':\n            printf("Result = %d\\n", a * b);\n            break;\n        case \'/\':\n            if (b != 0) {\n                printf("Result = %d\\n", a / b);\n            } else {\n                printf("Cannot divide by zero!\\n");\n            }\n            break;\n        default:\n            printf("Invalid operator\\n");\n    }\n    return 0;\n}\n' },
+ { file:'operators.c', title:'🧠 Analytical / CLO1', desc:'data types, operators, keywords — Mid 5 marks', stdin:'',
+   code:'#include <stdio.h>\n\n// CLO1: variable, data type, operator, keyword\n// int float double char = data types\n// if else for return = keywords (নিজের নামে ব্যবহার করা যায় না)\nint main() {\n    int a = 17, b = 5;\n    float x = 2.5;\n    char ch = \'J\';\n\n    printf("a + b = %d\\n", a + b);   // arithmetic\n    printf("a / b = %d\\n", a / b);   // int division = 3\n    printf("a %% b = %d\\n", a % b);   // remainder = 2\n    printf("a > b = %d\\n", a > b);   // relational: 1 = true\n    printf("x * 2 = %.1f\\n", x * 2);\n    printf("ch = %c, ASCII = %d\\n", ch, ch);\n    printf("sizeof(int) = %d bytes\\n", (int)sizeof(int));\n    a++;              // increment\n    printf("a++ er por a = %d\\n", a);\n    return 0;\n}\n' },
+ { file:'nested_if.c', title:'🪆 Nested If-Else', desc:'if-এর ভেতরে if — Mid 5 marks', stdin:'75',
+   code:'#include <stdio.h>\n\nint main() {\n    int marks;\n    printf("Enter marks: ");\n    scanf("%d", &marks);\n\n    if (marks >= 40) {\n        printf("Pass!\\n");\n        if (marks >= 80) {\n            printf("Excellent (A+)\\n");\n        } else if (marks >= 60) {\n            printf("Good\\n");\n        } else {\n            printf("Average\\n");\n        }\n    } else {\n        printf("Fail - retake dite hobe\\n");\n        if (marks >= 33) {\n            printf("Kache chile! Ektu beshi practice koro\\n");\n        }\n    }\n    return 0;\n}\n' },
+ { file:'math_lib.c', title:'📐 Math (math.h)', desc:'sqrt, pow, abs — Playlist 4', stdin:'',
+   code:'#include <stdio.h>\n#include <math.h>\n#include <stdlib.h>\n\nint main() {\n    printf("sqrt(25)  = %.1f\\n", sqrt(25));\n    printf("pow(2,10) = %.0f\\n", pow(2, 10));\n    printf("abs(-7)   = %d\\n", abs(-7));\n    printf("ceil(2.3) = %.0f\\n", ceil(2.3));\n    printf("floor(2.7)= %.0f\\n", floor(2.7));\n    // right triangle: hypotenuse\n    float a = 3, b = 4;\n    printf("Hypotenuse = %.1f\\n", sqrt(a*a + b*b));\n    return 0;\n}\n' },
+ { file:'series.c', title:'➕ Series Sum', desc:'1+2+...+n, 1^2+2^2+... — Playlist 8', stdin:'',
+   code:'#include <stdio.h>\n\nint main() {\n    int n = 10, sum = 0, sqSum = 0;\n    for (int i = 1; i <= n; i++) {\n        sum = sum + i;          // 1+2+3+...+10\n        sqSum = sqSum + i * i;  // 1^2+2^2+...+10^2\n    }\n    printf("1+2+...+10       = %d\\n", sum);\n    printf("1^2+2^2+...+10^2 = %d\\n", sqSum);\n\n    // odd series: 1+3+5+...+19\n    int odd = 0;\n    for (int i = 1; i <= 19; i += 2) odd += i;\n    printf("1+3+5+...+19     = %d\\n", odd);\n    return 0;\n}\n' },
+ { file:'array_2d.c', title:'🧮 2D Array', desc:'matrix যোগ — Final 7 marks', stdin:'',
+   code:'#include <stdio.h>\n\nint main() {\n    int a[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    int sum = 0;\n\n    for (int i = 0; i < 2; i++) {        // row\n        for (int j = 0; j < 3; j++) {    // column\n            printf("%d ", a[i][j]);\n            sum += a[i][j];\n        }\n        printf("\\n");\n    }\n    printf("Total sum = %d\\n", sum);\n    return 0;\n}\n' },
+ { file:'error_finding.c', title:'🐛 Error Finding', desc:'3টা ভুল খুঁজে ঠিক করো — Final 8 marks', stdin:'',
+   code:'#include <stdio.h>\n#include <string.h>\n\n// ERROR FINDING PRACTICE (Final: 8 marks)\n// Ei code-e 3 ta vul ache. Age RUN kore output dekho,\n// tarpor vul gula thik koro.\n// Expected output:\n//   Sum 1..5 = 15\n//   Average = 3.00\n//   Length = 9\nint main() {\n    int sum = 0;\n    for (int i = 1; i < 5; i++) {     // BUG 1: loop kothay thamche?\n        sum += i;\n    }\n    printf("Sum 1..5 = %d\\n", sum);\n\n    float avg = sum / 5;              // BUG 2: int division hocche?\n    printf("Average = %.2f\\n", avg);\n\n    char s[] = "jellyfish";\n    printf("Length = %d\\n", (int)sizeof(s));  // BUG 3: sizeof vs strlen?\n    return 0;\n}\n' },
+ { file:'file_handling.c', title:'🗂️ File Handling', desc:'fopen, fprintf, fgets, fclose — Playlist 15', stdin:'',
+   code:'#include <stdio.h>\n\n// File handling: file-e lekha, tarpor file theke pora\n// JellyCode-e virtual file use hoy (run-er vitorei thake)\nint main() {\n    FILE *f = fopen("note.txt", "w");   // w = write mode\n    if (f == NULL) {\n        printf("File khola jayni!\\n");\n        return 1;\n    }\n    fprintf(f, "Hello Jellyfish\\n");\n    fprintf(f, "Retake pass hobei\\n");\n    fclose(f);\n\n    f = fopen("note.txt", "r");         // r = read mode\n    char line[50];\n    while (fgets(line, 50, f) != NULL) {\n        printf("%s", line);\n    }\n    fclose(f);\n    return 0;\n}\n' },
+ { file:'advanced_c.c', title:'🚀 Advanced C', desc:'typedef, enum, bitwise, malloc — Playlist 18', stdin:'',
+   code:'#include <stdio.h>\n#include <stdlib.h>\n\ntypedef enum { FAIL, PASS } Result;\n\nint main() {\n    int marks = 65;\n    Result r = (marks >= 40) ? PASS : FAIL;\n    printf("Result: %s\\n", r == PASS ? "PASS" : "FAIL");\n\n    int a = 6, b = 3;                    // bitwise\n    printf("6 & 3 = %d, 6 | 3 = %d\\n", a & b, a | b);\n\n    int *arr = (int*)malloc(3 * sizeof(int));  // dynamic memory\n    arr[0] = 10; arr[1] = 20; arr[2] = 30;\n    printf("malloc sum = %d\\n", arr[0] + arr[1] + arr[2]);\n    free(arr);\n    return 0;\n}\n' },
+];
+
+
+/* ---------- combined syllabus: Mid + Final + Anisul Islam playlist ---------- */
+const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/1KCbJHkXTeEaTw0wrYbW3JieasEUHglUL';
+const SYLLABUS = [
+ { head:'🌱 শুরু — Basics', sub:'Playlist 1–4 + Mid CLO1 ভিত্তি', topics:[
+   { id:'intro',    title:'Introduction to Programming', file:'hello.c',       tags:[['pl','Playlist 1']] },
+   { id:'io',       title:'Input–Output (printf/scanf)', file:'scanf_sum.c',   tags:[['pl','Playlist 2']] },
+   { id:'clo1',     title:'Analytical / CLO1 — variable, data type, operator, keyword', file:'operators.c', tags:[['mid','Mid 5'],['pl','Playlist 3']] },
+   { id:'vars',     title:'Variables & printf format',   file:'variables.c',   tags:[['mid','Mid CLO1']] },
+   { id:'math',     title:'Math (math.h)',               file:'math_lib.c',    tags:[['pl','Playlist 4']] },
+ ]},
+ { head:'📝 MID SYLLABUS — 25 marks', sub:'Conditional 5 · Switch 5 · Loops 10 · Analytical 5', topics:[
+   { id:'cond',     title:'Conditional — if / else-if',  file:'grade.c',       tags:[['mid','Mid 5'],['pl','Playlist 5']] },
+   { id:'nestedif', title:'Nested if-else',              file:'nested_if.c',   tags:[['mid','Mid 5'],['pl','Playlist 5']] },
+   { id:'switch',   title:'Switch Case (calculator)',    file:'calculator.c',  tags:[['mid','Mid 5'],['pl','Playlist 6']] },
+   { id:'loops',    title:'Loops — for / while / do-while', file:'loop_sum.c', tags:[['mid','Mid 10'],['pl','Playlist 7']] },
+   { id:'series',   title:'Series sum',                  file:'series.c',      tags:[['mid','Loop practice'],['pl','Playlist 8']] },
+   { id:'pattern',  title:'Pattern / Pyramid (nested loop)', file:'star_pattern.c', tags:[['mid','Mid 10'],['pl','Playlist 9']] },
+ ]},
+ { head:'🎓 FINAL SYLLABUS — 40 marks', sub:'1D Array 8 · String 7 · Function 4 · 2D Array 7 · Structure 6 · Error Finding 8', topics:[
+   { id:'array1d',  title:'1D Array',                    file:'array_max.c',   tags:[['final','Final 8'],['pl','Playlist 10']] },
+   { id:'array2d',  title:'2D Array',                    file:'array_2d.c',    tags:[['final','Final 7'],['pl','Playlist 11']] },
+   { id:'string',   title:'String',                      file:'string_reverse.c', tags:[['final','Final 7'],['pl','Playlist 12']] },
+   { id:'function', title:'Function',                    file:'factorial.c',   tags:[['final','Final 4'],['pl','Playlist 13']] },
+   { id:'recursion',title:'Recursion',                   file:'fibonacci.c',   tags:[['final','Function'],['pl','Playlist 14']] },
+   { id:'struct',   title:'Structure',                   file:'struct_student.c', tags:[['final','Final 6'],['pl','Playlist 16']] },
+   { id:'errfind',  title:'Error Finding (mixed)',       file:'error_finding.c', tags:[['final','Final 8']] },
+ ]},
+ { head:'🚀 আরো এগিয়ে যাও', sub:'Playlist-এর বাকি টপিক', topics:[
+   { id:'file',     title:'File Handling',               file:'file_handling.c', tags:[['pl','Playlist 15']] },
+   { id:'pointer',  title:'Pointer',                     file:'pointer_swap.c', tags:[['pl','Playlist 17']] },
+   { id:'advanced', title:'Advanced C',                  file:'advanced_c.c',  tags:[['pl','Playlist 18']] },
+   { id:'prime',    title:'Extra: Prime Check',          file:'prime.c',       tags:[['mid','Loop + if']] },
+ ]},
 ];
 
 /* ---------- state ---------- */
@@ -2064,7 +2253,7 @@ const LS_FILES = 'jellycode.files.v1', LS_SET = 'jellycode.settings.v1';
 let files = {};        // name -> code
 let openTabs = [];     // names
 let active = null;
-let settings = { font: 14, wrap: false, stdin: '', sidebar: true, panel: 'explorer' };
+let settings = { font: 14, wrap: false, stdin: '', sidebar: true, panel: 'explorer', done: {} };
 let errorLine = 0;
 
 function loadState() {
@@ -2322,22 +2511,61 @@ function deleteFile(name) {
   else { renderFiles(); saveState(); }
   toast('🗑 ' + name + ' delete হয়েছে');
 }
+function openExample(ex) {
+  if (files[ex.file] === undefined) files[ex.file] = ex.code;
+  openFile(ex.file);
+  if (ex.stdin) { $('stdinBox').value = ex.stdin; settings.stdin = ex.stdin; saveState(); }
+  toast('📚 ' + ex.file + ' খুলেছে — ▶ RUN চাপো!');
+  if (window.innerWidth <= 820) toggleSidebar(false);
+}
+function syllabusTotals() {
+  let total = 0, done = 0;
+  SYLLABUS.forEach(sec => sec.topics.forEach(t => { total++; if (settings.done && settings.done[t.id]) done++; }));
+  return { total, done, pct: total ? Math.round(done * 100 / total) : 0 };
+}
 function renderExamples() {
+  if (!settings.done) settings.done = {};
+  const byFile = {};
+  EXAMPLES.forEach(ex => { byFile[ex.file] = ex; });
+  const { total, done, pct } = syllabusTotals();
+  $('syllabusProgress').innerHTML =
+    '<div class="prog-wrap"><div class="prog-label"><span>🎯 রিটেক প্রস্তুতি</span>' +
+    '<b>' + done + '/' + total + ' টপিক · ' + pct + '%</b></div>' +
+    '<div class="prog-track"><div class="prog-fill" style="width:' + pct + '%"></div></div>' +
+    '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' +
+    (pct === 100 ? '🏆 সব টপিক শেষ! রিটেকের জন্য তৈরি মামু!' : 'টপিক শেষ হলে ✅ tick দাও, progress বাড়বে।') +
+    '</div></div>';
   const list = $('exampleList'); list.innerHTML = '';
-  EXAMPLES.forEach(ex => {
-    const div = document.createElement('div');
-    div.className = 'exitem';
-    div.innerHTML = '<div class="t"></div><div class="d"></div>';
-    div.querySelector('.t').textContent = ex.title;
-    div.querySelector('.d').textContent = ex.desc + '  ·  ' + ex.file;
-    div.addEventListener('click', () => {
-      if (files[ex.file] === undefined) files[ex.file] = ex.code;
-      openFile(ex.file);
-      if (ex.stdin) { $('stdinBox').value = ex.stdin; settings.stdin = ex.stdin; saveState(); }
-      toast('📚 ' + ex.file + ' খুলেছে — ▶ Run চাপো!');
-      if (window.innerWidth <= 820) toggleSidebar(false);
+  SYLLABUS.forEach(sec => {
+    const h = document.createElement('div'); h.className = 'sec-head'; h.textContent = sec.head; list.appendChild(h);
+    const sub = document.createElement('div'); sub.className = 'sec-sub'; sub.textContent = sec.sub; list.appendChild(sub);
+    sec.topics.forEach(t => {
+      const ex = byFile[t.file];
+      const div = document.createElement('div');
+      div.className = 'topic' + (settings.done[t.id] ? ' done' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!settings.done[t.id];
+      cb.setAttribute('aria-label', t.title + ' done');
+      cb.addEventListener('click', ev => ev.stopPropagation());
+      cb.addEventListener('change', () => {
+        settings.done[t.id] = cb.checked;
+        saveState(); renderExamples();
+        if (cb.checked) toast('✅ ' + t.title + ' শেষ! ' + syllabusTotals().pct + '% complete');
+      });
+      const body = document.createElement('div');
+      const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = t.title;
+      const tags = document.createElement('div'); tags.className = 'tags';
+      t.tags.forEach(([cls, label]) => {
+        const chip = document.createElement('span'); chip.className = 'tag ' + cls; chip.textContent = label;
+        tags.appendChild(chip);
+      });
+      const fchip = document.createElement('span'); fchip.className = 'tag'; fchip.textContent = t.file;
+      tags.appendChild(fchip);
+      body.appendChild(tt); body.appendChild(tags);
+      div.appendChild(cb); div.appendChild(body);
+      div.addEventListener('click', () => { if (ex) openExample(ex); });
+      list.appendChild(div);
     });
-    list.appendChild(div);
   });
 }
 function toggleSidebar(show) {
@@ -2362,6 +2590,7 @@ function showPane(name) {
   $('btnPanelToggle').textContent = '⌄';
 }
 function runCode() {
+  if (focusMode) setFocusMode(false);
   files[active] = editor.value;
   const stdin = $('stdinBox').value;
   settings.stdin = stdin;
@@ -2497,11 +2726,146 @@ function buildSea() {
   }
 }
 
+
+/* ---------- save / shortcuts / focus / zoom / backup ---------- */
+function saveNow() {
+  files[active] = editor.value;
+  try {
+    localStorage.setItem(LS_FILES, JSON.stringify({ files, openTabs, active }));
+    localStorage.setItem(LS_SET, JSON.stringify(settings));
+  } catch (e) {}
+  toast('💾 Saved — ' + active);
+}
+let ctrlSticky = false, ctrlBtn = null, lastShortcutAt = 0, lastShortcutKey = '';
+function setCtrlSticky(on) {
+  ctrlSticky = on;
+  if (ctrlBtn) ctrlBtn.classList.toggle('on', on);
+  if (on) toast('Ctrl চাপা আছে — এখন keyboard-এ s / f / / / z চাপো');
+}
+function handleShortcut(k) {
+  const now = Date.now();
+  if (k === lastShortcutKey && now - lastShortcutAt < 350) return; // keydown+beforeinput dedupe
+  lastShortcutKey = k; lastShortcutAt = now;
+  if (k === 's') saveNow();
+  else if (k === 'f') openFind();
+  else if (k === '/') toggleComment();
+  else if (k === 'enter') runCode();
+  else if (k === 'a') { editor.focus(); editor.select(); }
+  else if (k === 'z') { editor.focus(); document.execCommand('undo'); files[active] = editor.value; renderEditor(); saveState(); }
+  else if (k === 'y') { editor.focus(); document.execCommand('redo'); files[active] = editor.value; renderEditor(); saveState(); }
+  else if (k === 'c') { $('btnCopy').click(); }
+  else if (k === 'x') { editor.focus(); document.execCommand('cut'); files[active] = editor.value; renderEditor(); saveState(); }
+  else toast('Ctrl+' + k.toUpperCase() + ' — এই shortcut নাই। Ctrl+S/F/Z/A চেষ্টা করো');
+}
+function setFont(px, announce) {
+  settings.font = Math.max(10, Math.min(28, Math.round(px * 10) / 10));
+  document.documentElement.style.setProperty('--editor-font', settings.font + 'px');
+  updateStatus(); syncScroll(); saveState();
+  if (announce) toast('🔍 Zoom ' + Math.round(settings.font / 14 * 100) + '% · ' + Math.round(settings.font) + 'px');
+}
+let focusMode = false;
+function setFocusMode(on) {
+  focusMode = on;
+  document.body.classList.toggle('focus', on);
+  $('btnFocus').classList.toggle('on', on);
+  $('btnFocus').textContent = on ? '⛶✕' : '⛶';
+  if (on) toast('⛶ Focus mode — পুরো স্ক্রিনে শুধু কোড। ▶ RUN নিচেই আছে');
+  setTimeout(syncScroll, 60);
+}
+function downloadBlob(name, text, type) {
+  if (window.JellyAndroid && window.JellyAndroid.saveFile) {
+    window.JellyAndroid.saveFile(name, btoa(unescape(encodeURIComponent(text))));
+    return;
+  }
+  const blob = new Blob([text], { type: type || 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function exportBackup() {
+  files[active] = editor.value;
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const name = 'jellycode-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+  const data = {
+    app: 'JellyCode C Studio', version: '1.2', exportedAt: d.toISOString(),
+    files, openTabs, active, settings,
+  };
+  const ok = confirm('☁️ Drive backup\n\n' + name + ' ফাইলটা download হবে (সব কোড + সিলেবাস progress)।\n' +
+    'তারপর Drive-এর "Jelly" folder খুলবে — ফাইলটা সেখানে upload করে রাখো।\n\n' +
+    'মনে রেখো: auto-upload হয় না, upload-টা নিজে করতে হবে।');
+  if (!ok) return;
+  downloadBlob(name, JSON.stringify(data, null, 2), 'application/json');
+  toast('☁️ Backup download হচ্ছে — এখন Drive-এর Jelly folder-এ upload করো');
+  setTimeout(() => {
+    if (window.JellyAndroid && window.JellyAndroid.openUrl) {
+      window.JellyAndroid.openUrl(DRIVE_FOLDER_URL); // Android: open in phone browser
+    } else {
+      const w = window.open(DRIVE_FOLDER_URL, '_blank');
+      if (!w) toast('Drive folder: ' + DRIVE_FOLDER_URL);
+    }
+  }, 700);
+}
+function restoreBackup(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return false; }
+  if (!data || data.app !== 'JellyCode C Studio' || !data.files || typeof data.files !== 'object') return false;
+  if (!confirm('♻️ Restore করলে এখনকার সব ফাইল backup-এর ফাইল দিয়ে replace হবে। ঠিক আছে?')) return true;
+  files = data.files;
+  openTabs = (data.openTabs || []).filter(n => files[n] !== undefined);
+  active = data.active && files[data.active] !== undefined ? data.active : Object.keys(files)[0];
+  if (!openTabs.includes(active)) openTabs.push(active);
+  if (data.settings) settings = Object.assign(settings, data.settings);
+  if (!settings.done) settings.done = {};
+  applySettings(); renderExamples(); openFile(active); saveState();
+  toast('♻️ Restore হয়ে গেছে — ' + Object.keys(files).length + 'টা ফাইল ফিরে এসেছে');
+  return true;
+}
+
 /* ---------- symbol keyboard ---------- */
 function buildSymRow() {
   const syms = ['{','}','(',')','[',']',';','"',"'",'#','<','>','=','+','-','*','/','%','&','|','!','_',',','.','\\n','\\t',':','?'];
   const pairs = { '{':['{','}'], '(':['(',')'], '[':['[',']'], '"':['"','"'], "'":["'","'"] };
   const row = $('symrow');
+  const run = document.createElement('button');
+  run.type = 'button'; run.className = 'sym-run'; run.textContent = '▶ RUN';
+  run.setAttribute('aria-label', 'Run code');
+  run.addEventListener('mousedown', e => e.preventDefault());
+  run.addEventListener('click', () => runCode());
+  row.appendChild(run);
+  const enter = document.createElement('button');
+  enter.type = 'button'; enter.className = 'sym-key'; enter.textContent = '⏎ Enter';
+  enter.addEventListener('mousedown', e => e.preventDefault());
+  enter.addEventListener('click', () => insertAtCursor('\n', 0));
+  row.appendChild(enter);
+  const back = document.createElement('button');
+  back.type = 'button'; back.className = 'sym-key'; back.textContent = '⌫';
+  back.setAttribute('aria-label', 'Backspace');
+  back.addEventListener('mousedown', e => e.preventDefault());
+  back.addEventListener('click', () => {
+    const a = editor.selectionStart, b = editor.selectionEnd;
+    if (a === b && a > 0) { editor.value = editor.value.slice(0, a - 1) + editor.value.slice(a); editor.selectionStart = editor.selectionEnd = a - 1; }
+    else if (a !== b) { editor.value = editor.value.slice(0, a) + editor.value.slice(b); editor.selectionStart = editor.selectionEnd = a; }
+    files[active] = editor.value; renderEditor(); saveState(); editor.focus();
+  });
+  row.appendChild(back);
+  ctrlBtn = document.createElement('button');
+  ctrlBtn.type = 'button'; ctrlBtn.className = 'sym-ctrl'; ctrlBtn.textContent = 'Ctrl';
+  ctrlBtn.setAttribute('aria-label', 'Sticky Ctrl key');
+  ctrlBtn.addEventListener('mousedown', e => e.preventDefault());
+  ctrlBtn.addEventListener('click', () => { setCtrlSticky(!ctrlSticky); editor.focus(); });
+  row.appendChild(ctrlBtn);
+  [['💾', 'Save (Ctrl+S)', () => saveNow()],
+   ['🔍', 'Find (Ctrl+F)', () => openFind()],
+   ['//', 'Comment (Ctrl+/)', () => toggleComment()]].forEach(([label, title, fn]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sym-short'; b.textContent = label; b.title = title;
+    b.setAttribute('aria-label', title);
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', fn);
+    row.appendChild(b);
+  });
   syms.forEach(s => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -2527,12 +2891,31 @@ editor.addEventListener('input', () => {
   if (errorLine) errorLine = 0;
   renderEditor(); saveState();
 });
+editor.addEventListener('beforeinput', e => {
+  if (!ctrlSticky) return;
+  const ch = e.data && e.data.length === 1 ? e.data : null;
+  if (ch) {
+    e.preventDefault();
+    setCtrlSticky(false);
+    handleShortcut(ch.toLowerCase());
+  } else if (e.inputType === 'insertLineBreak') {
+    e.preventDefault();
+    setCtrlSticky(false);
+    handleShortcut('enter');
+  }
+});
 editor.addEventListener('scroll', syncScroll);
 editor.addEventListener('click', () => { renderEditor(); });
 editor.addEventListener('keyup', e => {
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(e.key)) renderEditor();
 });
 editor.addEventListener('keydown', e => {
+  if (ctrlSticky && !e.ctrlKey && !e.metaKey && (e.key.length === 1 || e.key === 'Enter')) {
+    e.preventDefault();
+    setCtrlSticky(false);
+    handleShortcut(e.key === 'Enter' ? 'enter' : e.key.toLowerCase());
+    return;
+  }
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); files[active] = editor.value; saveState(); toast('💾 Saved — ' + active); return; }
   if ((mod && e.key === 'Enter') || e.key === 'F5') { e.preventDefault(); runCode(); return; }
@@ -2650,8 +3033,8 @@ $('btnReplaceOne').addEventListener('click', replaceOne);
 $('btnReplaceAll').addEventListener('click', replaceAll);
 $('findInput').addEventListener('input', findCount);
 $('findInput').addEventListener('keydown', e => { if (e.key === 'Enter') findNext(); if (e.key === 'Escape') $('btnFindClose').click(); });
-$('btnFontPlus').addEventListener('click', () => { settings.font = Math.min(24, settings.font + 1); applySettings(); renderEditor(); saveState(); });
-$('btnFontMinus').addEventListener('click', () => { settings.font = Math.max(10, settings.font - 1); applySettings(); renderEditor(); saveState(); });
+$('btnFontPlus').addEventListener('click', () => setFont(settings.font + 1, true));
+$('btnFontMinus').addEventListener('click', () => setFont(settings.font - 1, true));
 $('btnWrap').addEventListener('click', () => { settings.wrap = !settings.wrap; applySettings(); renderEditor(); saveState(); toast(settings.wrap ? '↵ Word wrap ON' : '↵ Word wrap OFF'); });
 $('btnCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(editor.value); toast('⧉ Code copy হয়েছে'); }
@@ -2681,6 +3064,7 @@ function importFile(file) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
+    if (/\.json$/i.test(file.name) && restoreBackup(String(reader.result || ''))) return;
     let name = file.name.replace(/[^\w.\- ]/g, '') || 'imported.c';
     if (!/\.(c|h)$/i.test(name)) name += '.c';
     name = uniqueName(name);
@@ -2721,6 +3105,50 @@ document.addEventListener('keydown', e => {
   if (e.key === 'F5' || (mod && e.key === 'Enter' && document.activeElement === $('stdinBox'))) { e.preventDefault(); runCode(); }
 });
 window.addEventListener('resize', syncScroll);
+
+$('btnFocus').addEventListener('click', () => setFocusMode(!focusMode));
+$('focusExit').addEventListener('click', () => setFocusMode(false));
+$('btnBackup').addEventListener('click', exportBackup);
+$('btnBackup2').addEventListener('click', exportBackup);
+$('btnRestore').addEventListener('click', () => $('fileInput').click());
+
+/* pinch zoom on editor (two fingers) + Ctrl+wheel on laptop */
+(function initZoom() {
+  const wrap = $('editorWrap');
+  let pinchDist = 0, pinchFont = 14, pinching = false;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  wrap.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) {
+      pinching = true;
+      pinchDist = dist(e.touches);
+      pinchFont = settings.font;
+      e.preventDefault();
+    }
+  }, { passive: false });
+  wrap.addEventListener('touchmove', e => {
+    if (pinching && e.touches.length === 2) {
+      e.preventDefault();
+      const ratio = dist(e.touches) / (pinchDist || 1);
+      setFont(pinchFont * ratio, false);
+    }
+  }, { passive: false });
+  const endPinch = e => {
+    if (pinching && e.touches.length < 2) {
+      pinching = false;
+      setFont(settings.font, true);
+      editor.focus();
+    }
+  };
+  wrap.addEventListener('touchend', endPinch);
+  wrap.addEventListener('touchcancel', endPinch);
+  wrap.addEventListener('gesturestart', e => e.preventDefault());
+  wrap.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      setFont(settings.font + (e.deltaY < 0 ? 1 : -1), true);
+    }
+  }, { passive: false });
+})();
 
 /* ---------- init ---------- */
 loadState();

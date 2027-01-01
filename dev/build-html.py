@@ -9,7 +9,9 @@ interp = (dev / 'c-interpreter.js').read_text(encoding='utf-8')
 app = (dev / 'ide-app.js').read_text(encoding='utf-8')
 assert '/*__INTERPRETER__*/' in template and '/*__APP__*/' in template
 html = template.replace('/*__INTERPRETER__*/', interp).replace('/*__APP__*/', app)
-assert 'http://' not in html and 'https://' not in html, 'external reference found!'
+DRIVE = 'https://drive.google.com/drive/folders/1KCbJHkXTeEaTw0wrYbW3JieasEUHglUL'
+stripped = html.replace(DRIVE, '')
+assert 'http://' not in stripped and 'https://' not in stripped, 'external reference found (only the user Drive folder link is allowed)!'
 assert '</script' not in interp and '</script' not in app
 
 targets = [

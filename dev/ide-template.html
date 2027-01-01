@@ -148,6 +148,43 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
 #symrow button{flex:0 0 auto; min-width:38px; height:36px; border-radius:8px; border:1px solid var(--border);
   background:rgba(38,48,107,.5); color:var(--cyan); font-family:Consolas,monospace; font-size:15px; cursor:pointer}
 #symrow button:active{background:rgba(255,110,199,.35); color:#fff}
+#symrow button.sym-run{position:sticky; left:0; z-index:2; min-width:86px; background:linear-gradient(135deg,#16a34a,#22c55e);
+  border-color:#4ade80; color:#fff; font-weight:800; font-family:inherit; box-shadow:6px 0 12px rgba(0,0,0,.45),0 0 12px rgba(34,197,94,.5)}
+#symrow button.sym-key{min-width:52px; font-family:inherit; font-weight:700}
+#symrow button.sym-ctrl{min-width:58px; font-family:inherit; font-weight:800; color:var(--yellow); border-color:rgba(255,224,102,.5)}
+#symrow button.sym-ctrl.on{background:linear-gradient(135deg,#b45309,#f59e0b); color:#fff; border-color:#fbbf24;
+  box-shadow:0 0 14px rgba(245,158,11,.75)}
+#symrow button.sym-short{min-width:46px; font-family:inherit; font-weight:700; font-size:13px}
+#editor{touch-action:pan-x pan-y}
+/* focus / full-code mode */
+body.focus #activity, body.focus #sidebar, body.focus #panel, body.focus #breadcrumb{display:none !important}
+#focusExit{display:none; position:fixed; right:12px; bottom:64px; z-index:60; padding:9px 14px; border-radius:999px;
+  background:rgba(22,30,74,.95); border:1px solid var(--cyan); color:#fff; font-weight:700; font-size:13px; cursor:pointer;
+  box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 12px rgba(77,232,255,.4)}
+body.focus #focusExit{display:block}
+#btnFocus.on{border-color:var(--cyan); color:var(--cyan)}
+/* syllabus tracker */
+.prog-wrap{margin:2px 8px 10px; padding:10px; border:1px solid var(--border); border-radius:10px; background:rgba(22,30,74,.55)}
+.prog-label{font-size:12px; color:var(--muted); display:flex; justify-content:space-between; margin-bottom:6px}
+.prog-label b{color:var(--cyan)}
+.prog-track{height:9px; border-radius:99px; background:#0a0f28; overflow:hidden; border:1px solid var(--border)}
+.prog-fill{height:100%; width:0; border-radius:99px; transition:width .35s;
+  background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan))}
+.sec-head{margin:14px 8px 4px; font-size:12px; font-weight:800; letter-spacing:.6px; color:var(--pink)}
+.sec-sub{margin:0 8px 6px; font-size:11.5px; color:var(--dim); line-height:1.5}
+.topic{display:flex; gap:8px; align-items:flex-start; padding:7px 9px; margin:2px 2px; border-radius:8px; cursor:pointer}
+.topic:hover{background:rgba(64,78,160,.35)}
+.topic input[type=checkbox]{width:17px; height:17px; margin-top:1px; accent-color:#22c55e; flex:0 0 auto; cursor:pointer}
+.topic .tt{font-size:13.5px; color:#e6e9ff; line-height:1.35}
+.topic.done .tt{color:var(--dim); text-decoration:line-through}
+.topic .tags{margin-top:3px; display:flex; flex-wrap:wrap; gap:4px}
+.tag{font-size:10px; font-weight:700; padding:1px 6px; border-radius:99px; border:1px solid var(--border); color:var(--muted)}
+.tag.mid{color:#ffd166; border-color:rgba(255,209,102,.55)}
+.tag.final{color:#ff9ee2; border-color:rgba(255,110,199,.55)}
+.tag.pl{color:var(--cyan); border-color:rgba(77,232,255,.45)}
+.backup-btns{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap}
+.backup-btns button{flex:1; padding:8px 6px; border-radius:8px; border:1px solid var(--border); cursor:pointer;
+  background:rgba(38,48,107,.55); color:var(--text); font-size:12.5px; font-weight:700}
 @media(max-width:820px){#symrow{display:flex}}
 /* bottom panel */
 #panel{flex:0 0 auto; height:212px; display:flex; flex-direction:column; background:rgba(9,13,36,.96);
@@ -196,8 +233,11 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
   #titlebar .appname{display:none}
   #gutter{width:40px}
   #panel{height:34dvh}
-  .tbtn{padding:0 6px}
-  #runBtn{padding:0 12px}
+  #titlebar{gap:5px; padding:0 8px}
+  #titlebar .filename{display:none}
+  .tbtn{padding:0 6px; min-width:30px}
+  #btnFormat,#btnWrap,#btnCopy,#btnImport{display:none}
+  #runBtn{padding:0 14px; flex:0 0 auto; margin-left:auto}
 }
 </style>
 </head>
@@ -217,7 +257,9 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
   <button class="tbtn" id="btnCopy" title="Copy code">⧉</button>
   <button class="tbtn" id="btnDownload" title="Download .c file">⬇</button>
   <button class="tbtn" id="btnImport" title="Import .c file">⬆</button>
-  <input type="file" id="fileInput" accept=".c,.h,.txt" style="display:none">
+  <input type="file" id="fileInput" accept=".c,.h,.txt,.json" style="display:none">
+  <button class="tbtn" id="btnBackup" title="☁️ Drive backup — ব্যাকআপ ফাইল ডাউনলোড করে Drive-এর Jelly folder-এ upload করো">☁️</button>
+  <button class="tbtn" id="btnFocus" title="⛶ Focus mode — পুরো স্ক্রিনে শুধু কোড">⛶</button>
   <button id="runBtn" title="Run (Ctrl+Enter / F5)">▶ Run</button>
 </header>
 
@@ -240,13 +282,20 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
         <div class="tree-label">🪼 JELLYCODE-WORKSPACE</div>
         <div id="fileList"></div>
         <div class="side-note">💾 সব ফাইল অটো-সেভ হয় (localStorage)।<br>
-        ▶ <b>Run</b> চাপলেই কোড চলবে — ইন্টারনেট লাগবে না, পুরোপুরি <b>অফলাইন</b>।</div>
+        ▶ <b>Run</b> চাপলেই কোড চলবে — ইন্টারনেট লাগবে না, পুরোপুরি <b>অফলাইন</b>।<br>
+        ☁️ <b>Drive backup:</b> backup ফাইল download হবে, তারপর Drive-এর <b>Jelly</b> folder-এ নিজে upload করো (auto-upload হয় না)।
+          <div class="backup-btns">
+            <button id="btnBackup2" type="button">☁️ Backup</button>
+            <button id="btnRestore" type="button">♻️ Restore</button>
+          </div>
+        </div>
       </div>
     </div>
     <div id="side-examples" style="display:none">
-      <div class="side-head"><span>PRACTICE — প্র্যাকটিস</span></div>
+      <div class="side-head"><span>PRACTICE — সিলেবাস</span></div>
       <div class="side-scroll">
-        <div class="side-note" style="margin-top:2px">রিটেকের টপিক অনুযায়ী তৈরি উদাহরণ। একটায় ক্লিক করলেই ফাইল খুলবে, তারপর <b>▶ Run</b> চাপো। নিজে বদলে বদলে প্র্যাকটিস করো! 💪</div>
+        <div class="side-note" style="margin-top:2px">তোমার <b>Mid + Final সিলেবাস</b> আর <b>আনিসুল ইসলাম</b> স্যারের C playlist — দুইটা মিলিয়ে একটাই learning path। টপিকে ক্লিক করলেই practice ফাইল খুলবে, শেষ হলে ✅ tick দাও। 💪</div>
+        <div id="syllabusProgress"></div>
         <div id="exampleList"></div>
       </div>
     </div>
@@ -258,10 +307,18 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
           ১. কোড লেখো ✍️<br>
           ২. <kbd>▶ Run</kbd> চাপো (বা <kbd>Ctrl</kbd>+<kbd>Enter</kbd>)<br>
           ৩. scanf থাকলে নিচের <b>INPUT</b> ট্যাবে মান লিখে আবার Run করো<br><br>
-          <b>শর্টকাট</b><br>
+          <b>শর্টকাট (ল্যাপটপ)</b><br>
           <kbd>Ctrl</kbd>+<kbd>S</kbd> সেভ &nbsp; <kbd>Ctrl</kbd>+<kbd>F</kbd> খোঁজো<br>
           <kbd>Ctrl</kbd>+<kbd>/</kbd> কমেন্ট &nbsp; <kbd>Tab</kbd> ইনডেন্ট<br>
-          <kbd>F5</kbd> রান<br><br>
+          <kbd>F5</kbd> রান &nbsp; <kbd>Ctrl</kbd>+wheel জুম<br><br>
+          <b>শর্টকাট (ফোন 📱)</b><br>
+          ফোনে Ctrl key নাই, তাই নিচের row-তে <kbd>Ctrl</kbd> বাটনটা একবার চাপো (হলুদ হয়ে জ্বলবে), তারপর keyboard-এ <kbd>s</kbd> / <kbd>f</kbd> / <kbd>/</kbd> / <kbd>z</kbd> চাপলেই Ctrl+S / Ctrl+F / Ctrl+/ / Ctrl+Z হয়ে যাবে — দুইটা key একসাথে ধরা লাগবে না!<br>
+          সরাসরি বাটনও আছে: <kbd>💾</kbd> সেভ <kbd>🔍</kbd> খোঁজো <kbd>//</kbd> কমেন্ট <kbd>▶ RUN</kbd> = F5<br><br>
+          <b>জুম ও ফোকাস</b><br>
+          🤏 কোডের উপর দুই আঙুলে <b>pinch</b> করলেই লেখা বড়/ছোট হবে।<br>
+          ⛶ উপরের বাটনে <b>Focus mode</b> — বাম পাশের আইকন আর নিচের panel লুকিয়ে পুরো স্ক্রিনে শুধু কোড।<br><br>
+          <b>☁️ Drive backup</b><br>
+          ☁️ বাটনে সব ফাইল + সিলেবাস progress একটা backup ফাইলে download হবে। তারপর Drive-এর <b>Jelly</b> folder-এ ফাইলটা upload করে রাখো। ফেরত আনতে Explorer থেকে <b>♻️ Restore</b>।<br><br>
           <b>যা যা সাপোর্ট করে</b><br>
           int, float, double, char, array (1D/2D), string, if-else, switch, for/while/do-while, function, recursion, pointer, struct, printf/scanf, string.h, math.h, malloc…<br><br>
           🪼 মামু, রিটেকটা এবার পাশ হবেই ইনশাআল্লাহ! 💪
@@ -325,6 +382,7 @@ body.wrap #hl, body.wrap #editor{white-space:pre-wrap; word-break:break-all}
   <span class="sitem" style="color:var(--cyan)">C</span>
   <span class="sitem">📴 Offline</span>
 </footer>
+<button id="focusExit" type="button">⛶ Focus থেকে বের হও</button>
 <div id="toast"></div>
 
 <script>

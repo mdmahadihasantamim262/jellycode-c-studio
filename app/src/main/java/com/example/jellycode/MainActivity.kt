@@ -3,6 +3,7 @@ package com.example.jellycode
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -91,7 +92,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        webView.webViewClient = WebViewClient()
+        // External links (e.g. the Google Drive backup folder) open in the
+        // phone's browser, so the offline IDE itself never navigates away.
+        // The app still has no INTERNET permission of its own.
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    openExternal(url)
+                    return true
+                }
+                return false
+            }
+        }
         webView.webChromeClient = object : WebChromeClient() {
             // Import .c file picker
             override fun onShowFileChooser(
@@ -119,7 +131,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openExternal(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: Exception) {
+            Toast.makeText(this, "Browser khola jayni: $url", Toast.LENGTH_LONG).show()
+        }
+    }
+
     inner class DownloadBridge {
+        @JavascriptInterface
+        fun openUrl(url: String) {
+            runOnUiThread { openExternal(url) }
+        }
+
         @JavascriptInterface
         fun saveFile(fileName: String, base64Data: String) {
             try {

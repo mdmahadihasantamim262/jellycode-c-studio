@@ -204,7 +204,7 @@ const TYPE_SIZES = { char:1, bool:1, short:2, int:4, float:4, long:8, double:8, 
 class Parser {
   constructor(toks) {
     this.toks = toks; this.pos = 0;
-    this.typedefs = new Map();   // name -> type
+    this.typedefs = new Map([['FILE', T('void')], ['size_t', T('long', { unsigned: true })]]); // built-in typedefs
     this.structs = new Map();    // name -> {fields:[{name,type}], size(cells)}
     this.enumConsts = new Map();
   }
@@ -644,6 +644,8 @@ class Interp {
     this.randState = 1;
     this.stringBlocks = new Map();
     this.staticVars = new Map();
+    this.vfiles = new Map();     // name -> {content} virtual files (file handling practice)
+    this.openFiles = new Map();  // block id -> {file, mode, pos}
   }
   step(line) {
     if (++this.steps > this.stepLimit) {
@@ -1445,6 +1447,12 @@ function ptrArg(interp, args, env, i, line) {
   if (!isPtr(r.v)) throw new CError('Expected a string/pointer argument here.', line);
   return r.v;
 }
+function writeVirtualFile(open, s) {
+  const c = open.file.content;
+  if (open.mode.includes('a')) { open.file.content = c + s; open.pos = open.file.content.length; return; }
+  open.file.content = c.slice(0, open.pos) + s + c.slice(open.pos + s.length);
+  open.pos += s.length;
+}
 const BUILTINS = {
   printf(interp, args, env, line) {
     if (!args.length) throw new CError('printf needs a format string.', line);
@@ -1453,10 +1461,12 @@ const BUILTINS = {
     interp.emit(s);
     return { v: s.length, t: T('int') };
   },
-  fprintf(interp, args, env, line) { // ignore stream arg
+  fprintf(interp, args, env, line) {
     const fmt = interp.readString(ptrArg(interp, args, env, 1, line), line);
     const s = formatPrintf(interp, fmt, args.slice(2), env, line);
-    interp.emit(s);
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) writeVirtualFile(open, s); else interp.emit(s);
     return { v: s.length, t: T('int') };
   },
   sprintf(interp, args, env, line) {
@@ -1484,7 +1494,10 @@ const BUILTINS = {
     return { v: 0, t: T('int') };
   },
   fputs(interp, args, env, line) {
-    interp.emit(interp.readString(ptrArg(interp, args, env, 0, line), line));
+    const s = interp.readString(ptrArg(interp, args, env, 0, line), line);
+    const stream = args.length > 1 ? ev(interp, args, env, 1).v : null;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) writeVirtualFile(open, s); else interp.emit(s);
     return { v: 0, t: T('int') };
   },
   putchar(interp, args, env) {
@@ -1509,6 +1522,18 @@ const BUILTINS = {
   fgets(interp, args, env, line) {
     const dst = ptrArg(interp, args, env, 0, line);
     const n = Math.trunc(numArg(interp, args, env, 1));
+    const stream = args.length > 2 ? ev(interp, args, env, 2).v : null;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) {
+      const content = open.file.content;
+      if (open.pos >= content.length) return { v: NULL_PTR, t: ptrTo(T('char')) };
+      let end = content.indexOf('\n', open.pos);
+      end = end < 0 ? content.length : end + 1;
+      const s = content.slice(open.pos, Math.min(end, open.pos + Math.max(0, n - 1)));
+      open.pos += s.length;
+      interp.writeString(dst, s, line);
+      return { v: dst, t: ptrTo(T('char')) };
+    }
     if (interp.stdinPos >= interp.stdin.length) return { v: NULL_PTR, t: ptrTo(T('char')) };
     let end = interp.stdin.indexOf('\n', interp.stdinPos);
     end = end < 0 ? interp.stdin.length : end + 1;
@@ -1516,6 +1541,60 @@ const BUILTINS = {
     interp.stdinPos += s.length;
     interp.writeString(dst, s, line);
     return { v: dst, t: ptrTo(T('char')) };
+  },
+  fopen(interp, args, env, line) {
+    const name = interp.readString(ptrArg(interp, args, env, 0, line), line);
+    const mode = interp.readString(ptrArg(interp, args, env, 1, line), line);
+    let file = interp.vfiles.get(name);
+    if (mode.includes('w')) { file = { content: '' }; interp.vfiles.set(name, file); }
+    else if (mode.includes('a')) { if (!file) { file = { content: '' }; interp.vfiles.set(name, file); } }
+    else if (!file) return { v: NULL_PTR, t: T('void', { ptr: 1 }) }; // "r" on missing file -> NULL
+    const block = interp.alloc(1);
+    interp.openFiles.set(block, { file, mode, pos: mode.includes('a') ? file.content.length : 0 });
+    return { v: makePtr(block, 0), t: T('void', { ptr: 1 }) };
+  },
+  fclose(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    if (isPtr(stream)) interp.openFiles.delete(stream.block);
+    return { v: 0, t: T('int') };
+  },
+  fscanf(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    const fmt = interp.readString(ptrArg(interp, args, env, 1, line), line);
+    if (!open) return { v: doScanf(interp, fmt, args.slice(2), env, line), t: T('int') };
+    const savedText = interp.stdin, savedPos = interp.stdinPos;
+    interp.stdin = open.file.content; interp.stdinPos = open.pos;
+    try {
+      const r = doScanf(interp, fmt, args.slice(2), env, line);
+      open.pos = interp.stdinPos;
+      return { v: r, t: T('int') };
+    } finally { interp.stdin = savedText; interp.stdinPos = savedPos; }
+  },
+  fgetc(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (!open) return BUILTINS.getchar(interp, args, env, line);
+    if (open.pos >= open.file.content.length) return { v: -1, t: T('int') };
+    return { v: open.file.content.charCodeAt(open.pos++), t: T('int') };
+  },
+  fputc(interp, args, env, line) {
+    const c = Math.trunc(numArg(interp, args, env, 0)) & 0xff;
+    const stream = args.length > 1 ? ev(interp, args, env, 1).v : null;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) writeVirtualFile(open, String.fromCharCode(c)); else interp.emit(String.fromCharCode(c));
+    return { v: c, t: T('int') };
+  },
+  feof(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    return { v: open && open.pos >= open.file.content.length ? 1 : 0, t: T('int') };
+  },
+  rewind(interp, args, env, line) {
+    const stream = ev(interp, args, env, 0).v;
+    const open = isPtr(stream) ? interp.openFiles.get(stream.block) : null;
+    if (open) open.pos = 0;
+    return { v: 0, t: T('void') };
   },
   strlen(interp, args, env, line) { return { v: interp.readString(ptrArg(interp, args, env, 0, line), line).length, t: T('long', { unsigned: true }) }; },
   strcpy(interp, args, env, line) {
